@@ -16,8 +16,13 @@ export default function CamScannerModal({ open, onClose, onSelesaiPdf }) {
   const overlayRef = useRef(null);
   const streamRef = useRef(null);
   const rafRef = useRef(null);
-  const stableCountRef = useRef(0);
+  const stableMsRef = useRef(0);
   const lastBoxRef = useRef(null);
+  const smoothBoxRef = useRef(null);
+  const lastDetectTimeRef = useRef(0);
+  const lastLoopTimeRef = useRef(0);
+  const missCountRef = useRef(0);
+  const lastUiRef = useRef({ terdeteksi: false, pct: -1, status: '' });
   const capturingRef = useRef(false);
 
   const [modeLayar, setModeLayar] = useState('kamera'); // 'kamera' | 'review'
@@ -31,6 +36,13 @@ export default function CamScannerModal({ open, onClose, onSelesaiPdf }) {
   const [halamanList, setHalamanList] = useState([]);
   const [activeIdx, setActiveIdx] = useState(0);
   const [processing, setProcessing] = useState(false);
+
+  // Mode sesuaikan border manual di layar Review
+  const [modeEditBorder, setModeEditBorder] = useState(false);
+  const [draftBorder, setDraftBorder] = useState(null);
+  const [rawPreviewUrl, setRawPreviewUrl] = useState('');
+  const borderBoxRef = useRef(null);
+  const dragStateRef = useRef(null);
 
   const hentikanKamera = useCallback(() => {
     if (rafRef.current) {
@@ -62,6 +74,7 @@ export default function CamScannerModal({ open, onClose, onSelesaiPdf }) {
         const processed = await prosesHalamanScan(blob, {
           filterMode: 'magic',
           cropBox,
+          autoCrop: true,
           rotasi: 0,
         });
 
@@ -70,7 +83,7 @@ export default function CamScannerModal({ open, onClose, onSelesaiPdf }) {
             ...prev,
             {
               rawBlob: blob,
-              cropBox,
+              cropBox: processed.cropBox ?? cropBox,
               filterMode: 'magic',
               rotasi: 0,
               ...processed,
@@ -86,124 +99,165 @@ export default function CamScannerModal({ open, onClose, onSelesaiPdf }) {
     } finally {
       capturingRef.current = false;
       setProcessing(false);
-      stableCountRef.current = 0;
+      stableMsRef.current = 0;
       setProgressAuto(0);
     }
   }, [hentikanKamera]);
 
   const jalankanVisionLoop = useCallback(() => {
-    const loop = () => {
+    const DETECT_INTERVAL_MS = 28; // ~35 FPS: sangat responsif
+    const STABLE_TARGET_MS = 2200; // 2.2 detik stabil di semua refresh rate
+
+    const syncUi = (terdeteksi, pct, status) => {
+      const prev = lastUiRef.current;
+      if (prev.terdeteksi !== terdeteksi) {
+        prev.terdeteksi = terdeteksi;
+        setKertasTerdeteksi(terdeteksi);
+      }
+      if (prev.pct !== pct) {
+        prev.pct = pct;
+        setProgressAuto(pct);
+      }
+      if (prev.status !== status) {
+        prev.status = status;
+        setStatusVision(status);
+      }
+    };
+
+    const loop = (now) => {
       const video = videoRef.current;
       const overlay = overlayRef.current;
-      if (!video || !overlay || video.readyState < 2) {
+      if (!video || !overlay || video.readyState < 2 || !video.videoWidth) {
         rafRef.current = requestAnimationFrame(loop);
         return;
       }
 
-      if (overlay.width !== video.clientWidth || overlay.height !== video.clientHeight) {
-        overlay.width = video.clientWidth;
-        overlay.height = video.clientHeight;
+      const cw = overlay.clientWidth;
+      const ch = overlay.clientHeight;
+      if (cw > 0 && ch > 0 && (overlay.width !== cw || overlay.height !== ch)) {
+        overlay.width = cw;
+        overlay.height = ch;
       }
 
+      const dt = lastLoopTimeRef.current ? Math.min(120, now - lastLoopTimeRef.current) : 16;
+      lastLoopTimeRef.current = now;
+
+      // Hitung area video aktual (memperhitungkan object-contain agar border 100% sejajar)
+      const vw = video.videoWidth;
+      const vh = video.videoHeight;
+      const scale = Math.min(overlay.width / vw, overlay.height / vh);
+      const rw = vw * scale;
+      const rh = vh * scale;
+      const rx = (overlay.width - rw) / 2;
+      const ry = (overlay.height - rh) / 2;
+
+      // Jalankan deteksi kertas secara periodik (~22 FPS)
+      if (now - lastDetectTimeRef.current >= DETECT_INTERVAL_MS) {
+        lastDetectTimeRef.current = now;
+        const { terdeteksi, box } = deteksiKertasDariFrame(video);
+
+        if (terdeteksi && box) {
+          missCountRef.current = 0;
+
+          if (autoScan && !capturingRef.current) {
+            const areaRatio = box.w * box.h;
+            const prev = lastBoxRef.current;
+            const isStabil =
+              prev &&
+              areaRatio >= 0.16 &&
+              Math.abs(box.x - prev.x) < 0.03 &&
+              Math.abs(box.y - prev.y) < 0.03 &&
+              Math.abs(box.w - prev.w) < 0.035 &&
+              Math.abs(box.h - prev.h) < 0.035;
+
+            if (isStabil) {
+              stableMsRef.current += DETECT_INTERVAL_MS;
+            } else {
+              stableMsRef.current = Math.max(0, stableMsRef.current - DETECT_INTERVAL_MS * 1.5);
+            }
+
+            lastBoxRef.current = box;
+
+            const pct = Math.min(100, Math.round((stableMsRef.current / STABLE_TARGET_MS) * 100));
+            const statusText =
+              pct < 35
+                ? '📄 Kertas terdeteksi! Tahan posisi agar stabil...'
+                : pct < 80
+                  ? '📸 Stabil! Jangan bergerak...'
+                  : '⚡ Siap memindai! Tahan sebentar...';
+            syncUi(true, pct, statusText);
+
+            if (stableMsRef.current >= STABLE_TARGET_MS) {
+              jepretFrame(box);
+              return;
+            }
+          } else {
+            lastBoxRef.current = box;
+            syncUi(true, 0, '📄 Kertas terdeteksi — tekan tombol Jepret');
+          }
+        } else {
+          // Toleransi 4 miss (~180ms) agar border hijau tidak kedip-kedip saat cahaya/tangan goyang
+          missCountRef.current += 1;
+          if (missCountRef.current > 4) {
+            lastBoxRef.current = null;
+            smoothBoxRef.current = null;
+            stableMsRef.current = Math.max(0, stableMsRef.current - DETECT_INTERVAL_MS);
+            syncUi(false, 0, '🔍 Arahkan kamera ke kertas surat...');
+          }
+        }
+      }
+
+      // Gambar overlay pada 60 FPS dengan interpolasi cepat & halus
       const ctx = overlay.getContext('2d');
       ctx.clearRect(0, 0, overlay.width, overlay.height);
 
-      const { terdeteksi, box } = deteksiKertasDariFrame(video);
-      setKertasTerdeteksi(terdeteksi);
+      const targetBox = lastBoxRef.current;
+      if (targetBox) {
+        const s = smoothBoxRef.current || targetBox;
+        const alpha = Math.min(1, dt * 0.065);
+        const cur = {
+          x: s.x + (targetBox.x - s.x) * alpha,
+          y: s.y + (targetBox.y - s.y) * alpha,
+          w: s.w + (targetBox.w - s.w) * alpha,
+          h: s.h + (targetBox.h - s.h) * alpha,
+        };
+        smoothBoxRef.current = cur;
 
-      if (terdeteksi && box) {
-        const x = box.x * overlay.width;
-        const y = box.y * overlay.height;
-        const w = box.w * overlay.width;
-        const h = box.h * overlay.height;
+        const x = rx + cur.x * rw;
+        const y = ry + cur.y * rh;
+        const w = cur.w * rw;
+        const h = cur.h * rh;
 
-        // Gambar bingkai hijau ala CamScanner
-        ctx.fillStyle = 'rgba(16, 185, 129, 0.12)';
+        // Gambar bingkai hijau ala CamScanner tepat di atas kertas
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.10)';
         ctx.fillRect(x, y, w, h);
 
         ctx.strokeStyle = '#10b981';
-        ctx.lineWidth = 3;
+        ctx.lineWidth = 2.5;
         ctx.strokeRect(x, y, w, h);
 
         // Sudut-sudut tebal
         const corner = 18;
         ctx.strokeStyle = '#34d399';
-        ctx.lineWidth = 5;
+        ctx.lineWidth = 4.5;
         ctx.beginPath();
-        // Kiri atas
         ctx.moveTo(x, y + corner); ctx.lineTo(x, y); ctx.lineTo(x + corner, y);
-        // Kanan atas
         ctx.moveTo(x + w - corner, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w, y + corner);
-        // Kanan bawah
         ctx.moveTo(x + w, y + h - corner); ctx.lineTo(x + w, y + h); ctx.lineTo(x + w - corner, y + h);
-        // Kiri bawah
         ctx.moveTo(x + corner, y + h); ctx.lineTo(x, y + h); ctx.lineTo(x, y + h - corner);
         ctx.stroke();
-
-        if (autoScan && !capturingRef.current) {
-          // ── Stability check: bandingkan posisi box dengan frame sebelumnya ──
-          // Hanya increment counter jika kertas tidak bergerak signifikan
-          const THRESHOLD_FRAME = 150; // ≈ 2.5 detik pada 60fps
-          const areaRatio = box.w * box.h; // nilai 0–1 relatif terhadap frame
-
-          const prev = lastBoxRef.current;
-          const isStabil =
-            prev &&
-            areaRatio >= 0.25 && // kertas harus memenuhi minimal 25% frame
-            Math.abs(box.x - prev.x) < 0.025 &&
-            Math.abs(box.y - prev.y) < 0.025 &&
-            Math.abs(box.w - prev.w) < 0.03 &&
-            Math.abs(box.h - prev.h) < 0.03;
-
-          if (isStabil) {
-            stableCountRef.current += 1;
-          } else {
-            // Kertas bergerak → reset pelan (bukan langsung nol, agar tidak kedip-kedip)
-            stableCountRef.current = Math.max(0, stableCountRef.current - 4);
-          }
-
-          lastBoxRef.current = box;
-
-          const pct = Math.min(100, Math.round((stableCountRef.current / THRESHOLD_FRAME) * 100));
-          setProgressAuto(pct);
-
-          // Status text multi-fase berdasarkan % progress
-          if (pct === 0) {
-            setStatusVision('📄 Kertas terdeteksi! Tahan posisi agar stabil...');
-          } else if (pct < 40) {
-            setStatusVision('📄 Kertas terdeteksi! Tahan posisi agar stabil...');
-          } else if (pct < 80) {
-            setStatusVision('📸 Stabil! Jangan bergerak...');
-          } else {
-            setStatusVision('⚡ Siap memindai! Tahan posisi sebentar lagi...');
-          }
-
-          if (stableCountRef.current >= THRESHOLD_FRAME) {
-            jepretFrame(box);
-            return;
-          }
-        } else {
-          lastBoxRef.current = box;
-          setStatusVision('📄 Kertas terdeteksi — tekan tombol Jepret');
-        }
       } else {
-        // Bingkai panduan tengah jika kertas belum terdeteksi penuh
-        const gw = overlay.width * 0.72;
-        const gh = overlay.height * 0.76;
-        const gx = (overlay.width - gw) / 2;
-        const gy = (overlay.height - gh) / 2;
+        // Bingkai panduan tengah di dalam area video aktual
+        const gw = rw * 0.72;
+        const gh = rh * 0.78;
+        const gx = rx + (rw - gw) / 2;
+        const gy = ry + (rh - gh) / 2;
 
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
         ctx.lineWidth = 2;
         ctx.setLineDash([8, 6]);
         ctx.strokeRect(gx, gy, gw, gh);
         ctx.setLineDash([]);
-
-        // Reset box referensi dan counter saat kertas hilang dari frame
-        lastBoxRef.current = null;
-        stableCountRef.current = Math.max(0, stableCountRef.current - 2);
-        setProgressAuto(0);
-        setStatusVision('🔍 Arahkan kamera ke kertas surat...');
       }
 
       rafRef.current = requestAnimationFrame(loop);
@@ -215,7 +269,9 @@ export default function CamScannerModal({ open, onClose, onSelesaiPdf }) {
   const mulaiKamera = useCallback(async () => {
     setKameraError('');
     setStatusVision('Mengaktifkan kamera...');
-    stableCountRef.current = 0;
+    stableMsRef.current = 0;
+    smoothBoxRef.current = null;
+    lastBoxRef.current = null;
     setProgressAuto(0);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -247,12 +303,86 @@ export default function CamScannerModal({ open, onClose, onSelesaiPdf }) {
     return () => hentikanKamera();
   }, [open, modeLayar, mulaiKamera, hentikanKamera]);
 
+  useEffect(() => {
+    if (!modeEditBorder || !halamanList[activeIdx]?.rawBlob) {
+      setRawPreviewUrl('');
+      return;
+    }
+    const url = URL.createObjectURL(halamanList[activeIdx].rawBlob);
+    setRawPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [modeEditBorder, activeIdx, halamanList]);
+
   // Reset saat modal ditutup
   const handleTutup = () => {
     hentikanKamera();
+    setModeEditBorder(false);
     setHalamanList([]);
     setModeLayar('kamera');
     onClose();
+  };
+
+  const bukaAturBorder = () => {
+    const cur = halamanList[activeIdx];
+    if (!cur) return;
+    setDraftBorder(cur.cropBox || { x: 0.08, y: 0.08, w: 0.84, h: 0.84 });
+    setModeEditBorder(true);
+  };
+
+  const mulaiGeserBorder = (mode, e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!draftBorder || !borderBoxRef.current) return;
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    dragStateRef.current = {
+      mode,
+      startX: e.clientX,
+      startY: e.clientY,
+      startBox: { ...draftBorder },
+    };
+  };
+
+  const geserBorder = (e) => {
+    const drag = dragStateRef.current;
+    const container = borderBoxRef.current;
+    if (!drag || !container) return;
+
+    const rect = container.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+
+    const dx = (e.clientX - drag.startX) / rect.width;
+    const dy = (e.clientY - drag.startY) / rect.height;
+    const b = drag.startBox;
+    const MIN_SIZE = 0.12;
+
+    let x1 = b.x;
+    let y1 = b.y;
+    let x2 = b.x + b.w;
+    let y2 = b.y + b.h;
+
+    if (drag.mode === 'move') {
+      const nx = Math.max(0, Math.min(1 - b.w, b.x + dx));
+      const ny = Math.max(0, Math.min(1 - b.h, b.y + dy));
+      setDraftBorder({ x: nx, y: ny, w: b.w, h: b.h });
+      return;
+    }
+
+    if (drag.mode.includes('w')) x1 = Math.max(0, Math.min(x2 - MIN_SIZE, b.x + dx));
+    if (drag.mode.includes('e')) x2 = Math.min(1, Math.max(x1 + MIN_SIZE, b.x + b.w + dx));
+    if (drag.mode.includes('n')) y1 = Math.max(0, Math.min(y2 - MIN_SIZE, b.y + dy));
+    if (drag.mode.includes('s')) y2 = Math.min(1, Math.max(y1 + MIN_SIZE, b.y + b.h + dy));
+
+    setDraftBorder({ x: x1, y: y1, w: x2 - x1, h: y2 - y1 });
+  };
+
+  const selesaiGeserBorder = () => {
+    dragStateRef.current = null;
+  };
+
+  const terapkanBorderManual = async () => {
+    if (!draftBorder) return;
+    await updateHalamanAktif({ cropBox: draftBorder });
+    setModeEditBorder(false);
   };
 
   const handleAmbilGaleri = async (e) => {
@@ -262,10 +392,15 @@ export default function CamScannerModal({ open, onClose, onSelesaiPdf }) {
     try {
       const baru = [];
       for (const f of files) {
-        const processed = await prosesHalamanScan(f, { filterMode: 'magic', cropBox: null, rotasi: 0 });
+        const processed = await prosesHalamanScan(f, {
+          filterMode: 'magic',
+          cropBox: null,
+          autoCrop: true,
+          rotasi: 0,
+        });
         baru.push({
           rawBlob: f,
-          cropBox: null,
+          cropBox: processed.cropBox ?? null,
           filterMode: 'magic',
           rotasi: 0,
           ...processed,
@@ -290,18 +425,28 @@ export default function CamScannerModal({ open, onClose, onSelesaiPdf }) {
     try {
       const nextFilter = changes.filterMode ?? current.filterMode;
       const nextRotasi = changes.rotasi ?? current.rotasi;
-      const nextCrop = changes.hasOwnProperty('cropBox') ? changes.cropBox : current.cropBox;
+      const nextCrop = Object.prototype.hasOwnProperty.call(changes, 'cropBox')
+        ? changes.cropBox
+        : current.cropBox;
+      const useAutoCrop = Boolean(changes.autoCrop);
 
       const processed = await prosesHalamanScan(current.rawBlob, {
         filterMode: nextFilter,
-        cropBox: nextCrop,
+        cropBox: useAutoCrop ? null : nextCrop,
+        autoCrop: useAutoCrop,
         rotasi: nextRotasi,
       });
 
       setHalamanList((prev) =>
         prev.map((item, idx) =>
           idx === activeIdx
-            ? { ...item, filterMode: nextFilter, rotasi: nextRotasi, cropBox: nextCrop, ...processed }
+            ? {
+                ...item,
+                filterMode: nextFilter,
+                rotasi: nextRotasi,
+                cropBox: processed.cropBox ?? nextCrop,
+                ...processed,
+              }
             : item
         )
       );
@@ -454,16 +599,84 @@ export default function CamScannerModal({ open, onClose, onSelesaiPdf }) {
           </div>
         ) : (
           <div className="flex-1 flex flex-col p-3 sm:p-4 space-y-3 overflow-y-auto">
-            {/* Preview Halaman Aktif */}
-            <div className="bg-slate-950 rounded-xl border border-slate-800 p-3 flex items-center justify-center min-h-[260px] max-h-[48vh]">
-              {activePage && (
-                <img
-                  src={activePage.previewDataUrl}
-                  alt={`Halaman ${activeIdx + 1}`}
-                  className="max-h-[44vh] w-auto object-contain rounded shadow"
-                />
+            {/* Preview Halaman Aktif atau Editor Border */}
+            <div className="bg-slate-950 rounded-xl border border-slate-800 p-3 flex items-center justify-center min-h-[260px] max-h-[50vh]">
+              {modeEditBorder && rawPreviewUrl && draftBorder ? (
+                <div className="flex flex-col items-center gap-2 w-full">
+                  <p className="text-[11px] text-emerald-300 font-semibold">
+                    Geser sudut hijau untuk menyesuaikan border kertas
+                  </p>
+                  <div
+                    ref={borderBoxRef}
+                    onPointerMove={geserBorder}
+                    onPointerUp={selesaiGeserBorder}
+                    onPointerCancel={selesaiGeserBorder}
+                    className="relative inline-block select-none touch-none"
+                  >
+                    <img
+                      src={rawPreviewUrl}
+                      alt="Atur Border Kertas"
+                      draggable={false}
+                      className="max-h-[38vh] w-auto object-contain rounded"
+                    />
+                    {/* Area Border Crop */}
+                    <div
+                      onPointerDown={(e) => mulaiGeserBorder('move', e)}
+                      style={{
+                        left: `${draftBorder.x * 100}%`,
+                        top: `${draftBorder.y * 100}%`,
+                        width: `${draftBorder.w * 100}%`,
+                        height: `${draftBorder.h * 100}%`,
+                      }}
+                      className="absolute border-2 border-emerald-400 bg-emerald-400/10 cursor-move"
+                    >
+                      {[
+                        { key: 'nw', cls: '-top-2 -left-2 cursor-nwse-resize' },
+                        { key: 'ne', cls: '-top-2 -right-2 cursor-nesw-resize' },
+                        { key: 'se', cls: '-bottom-2 -right-2 cursor-nwse-resize' },
+                        { key: 'sw', cls: '-bottom-2 -left-2 cursor-nesw-resize' },
+                      ].map((h) => (
+                        <div
+                          key={h.key}
+                          onPointerDown={(e) => mulaiGeserBorder(h.key, e)}
+                          className={`absolute w-4 h-4 rounded-full bg-emerald-400 border-2 border-slate-950 shadow ${h.cls}`}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                activePage && (
+                  <img
+                    src={activePage.previewDataUrl}
+                    alt={`Halaman ${activeIdx + 1}`}
+                    className="max-h-[44vh] w-auto object-contain rounded shadow"
+                  />
+                )
               )}
             </div>
+
+            {modeEditBorder ? (
+              <div className="flex items-center justify-end gap-2 bg-slate-800/70 p-2.5 rounded-xl border border-slate-700">
+                <button
+                  type="button"
+                  disabled={processing}
+                  onClick={() => setModeEditBorder(false)}
+                  className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 rounded-lg text-xs font-semibold"
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  disabled={processing}
+                  onClick={terapkanBorderManual}
+                  className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 rounded-lg text-xs font-bold"
+                >
+                  {processing ? 'Memproses...' : '✅ Terapkan Border'}
+                </button>
+              </div>
+            ) : (
+              <>
 
             {/* Thumbnail Multi-halaman */}
             {halamanList.length > 1 && (
@@ -510,8 +723,17 @@ export default function CamScannerModal({ open, onClose, onSelesaiPdf }) {
                 ))}
               </div>
 
-              <div className="flex gap-1.5">
-                {activePage?.cropBox && (
+              <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  disabled={processing}
+                  onClick={bukaAturBorder}
+                  className="px-2.5 py-1.5 bg-blue-600/80 hover:bg-blue-600 rounded-lg text-[11px] font-semibold"
+                  title="Sesuaikan border kertas secara manual"
+                >
+                  📐 Atur Border
+                </button>
+                {activePage?.cropBox ? (
                   <button
                     type="button"
                     disabled={processing}
@@ -520,6 +742,16 @@ export default function CamScannerModal({ open, onClose, onSelesaiPdf }) {
                     title="Tampilkan penuh tanpa auto-crop"
                   >
                     ⛶ Full Frame
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={processing}
+                    onClick={() => updateHalamanAktif({ autoCrop: true })}
+                    className="px-2.5 py-1.5 bg-emerald-700/80 hover:bg-emerald-600 rounded-lg text-[11px] font-semibold"
+                    title="Crop otomatis sesuai tepi kertas"
+                  >
+                    ✂️ Auto-Crop
                   </button>
                 )}
                 <button
@@ -560,6 +792,8 @@ export default function CamScannerModal({ open, onClose, onSelesaiPdf }) {
                 ✅ Selesai &amp; Buat PDF ({halamanList.length} Hal)
               </button>
             </div>
+              </>
+            )}
           </div>
         )}
       </div>
