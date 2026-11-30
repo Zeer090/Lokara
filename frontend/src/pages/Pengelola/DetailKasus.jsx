@@ -2,6 +2,7 @@ import React from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import api from '../../api/klien.js';
+import PageWrapper from '../../components/PageWrapper.jsx';
 
 const fmtTgl = (iso) => {
   if (!iso) return '-';
@@ -24,7 +25,7 @@ const statusMap = {
   diputuskan:     { label: 'Menunggu Pengajuan Ulang', cls: 'bg-blue-100 text-blue-700 border-blue-200' },
   diajukan_ulang: { label: 'Menunggu ACC',            cls: 'bg-indigo-100 text-indigo-700 border-indigo-200' },
   selesai:        { label: 'Selesai',                 cls: 'bg-emerald-100 text-emerald-700 border-emerald-200' },
-  diserahkan:     { label: 'Ditangani Bu Eci',        cls: 'bg-slate-100 text-slate-600 border-slate-200' },
+  diserahkan:     { label: 'Ditangani Pengelola',        cls: 'bg-slate-100 text-slate-600 border-slate-200' },
 };
 
 export default function DetailKasus() {
@@ -43,12 +44,14 @@ export default function DetailKasus() {
 
   if (isLoading) {
     return (
+      <PageWrapper>
       <div className="max-w-4xl mx-auto p-6 flex items-center justify-center min-h-64">
         <div className="text-center">
           <div className="inline-block animate-spin rounded-full h-10 w-10 border-4 border-slate-600 border-t-transparent mb-3" />
           <p className="text-sm text-slate-500">Memuat detail kasus...</p>
         </div>
       </div>
+      </PageWrapper>
     );
   }
 
@@ -89,12 +92,12 @@ export default function DetailKasus() {
 
       {/* Catatan hanya baca */}
       <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-sm text-amber-800">
-        📋 Halaman ini hanya untuk melihat. Usulan diajukan oleh Agen AI dan dipilih oleh pengguna.
+        Halaman ini hanya untuk melihat. Usulan diajukan oleh Agen AI dan dipilih oleh pengguna.
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* Reservasi Asal */}
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-3">
+        <div className="bg-white/90 backdrop-blur-md rounded-xl border border-slate-200 shadow-sm p-5 space-y-3">
           <h2 className="font-bold text-slate-700 text-sm uppercase tracking-wide">Reservasi yang Tergusur</h2>
           <div className="space-y-1.5 text-sm">
             <div className="flex justify-between">
@@ -131,7 +134,7 @@ export default function DetailKasus() {
         </div>
 
         {/* Info Penggusuran */}
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-3">
+        <div className="bg-white/90 backdrop-blur-md rounded-xl border border-slate-200 shadow-sm p-5 space-y-3">
           <h2 className="font-bold text-slate-700 text-sm uppercase tracking-wide">Alasan Penggusuran</h2>
           {kasus?.acara && (
             <div className="text-sm">
@@ -165,7 +168,7 @@ export default function DetailKasus() {
 
       {/* Usulan Agent */}
       {usulan.length > 0 && (
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-3">
+        <div className="bg-white/90 backdrop-blur-md rounded-xl border border-slate-200 shadow-sm p-5 space-y-3">
           <h2 className="font-bold text-slate-700 text-sm uppercase tracking-wide">Usulan Agen AI</h2>
           <div className="space-y-3">
             {usulan.map((u, i) => (
@@ -183,10 +186,10 @@ export default function DetailKasus() {
                       ? 'bg-indigo-100 text-indigo-700 border-indigo-200'
                       : 'bg-slate-100 text-slate-500 border-slate-200'
                   }`}>
-                    {u.status === 'dipilih' ? '✓ Dipilih' : u.status}
+                    {u.status === 'dipilih' ? ' Dipilih' : u.status}
                   </span>
                 </div>
-                <p className="text-xs text-slate-500">📅 {fmtTgl(u.mulai)} s.d. {fmtTgl(u.selesai)}</p>
+                <p className="text-xs text-slate-500">{fmtTgl(u.mulai)} s.d. {fmtTgl(u.selesai)}</p>
                 {u.catatan && <p className="text-xs text-slate-400 italic mt-1">{u.catatan}</p>}
               </div>
             ))}
@@ -196,7 +199,7 @@ export default function DetailKasus() {
 
       {/* Percakapan Negosiasi */}
       {pesan.length > 0 && (
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-3">
+        <div className="bg-white/90 backdrop-blur-md rounded-xl border border-slate-200 shadow-sm p-5 space-y-3">
           <h2 className="font-bold text-slate-700 text-sm uppercase tracking-wide">
             Percakapan Negosiasi ({pesan.length} pesan)
           </h2>
@@ -221,7 +224,7 @@ export default function DetailKasus() {
       )}
 
       {/* Log Agen */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-3">
+      <div className="bg-white/90 backdrop-blur-md rounded-xl border border-slate-200 shadow-sm p-5 space-y-3">
         <h2 className="font-bold text-slate-700 text-sm uppercase tracking-wide">Log Agen AI</h2>
         {logAgent.length === 0 ? (
           <p className="text-sm text-slate-400 italic">Belum ada log aktivitas agen.</p>

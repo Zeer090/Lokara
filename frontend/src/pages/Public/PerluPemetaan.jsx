@@ -1,5 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
+import PageWrapper from '../../components/PageWrapper.jsx';
 
 export default function PerluPemetaan() {
   const navigate = useNavigate();
@@ -12,11 +13,11 @@ export default function PerluPemetaan() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
-      <div className="bg-white rounded-xl shadow-md w-full max-w-md p-10 text-center">
+    <PageWrapper>
+    <div className="min-h-screen bg-transparent flex items-center justify-center px-4">
+      <div className="bg-white/90 backdrop-blur-md rounded-xl shadow-md w-full max-w-md p-10 text-center">
         {/* Icon */}
         <div className="flex items-center justify-center w-16 h-16 bg-yellow-100 rounded-full mx-auto mb-6">
-          <span className="text-3xl">⚠️</span>
         </div>
 
         <h1 className="text-xl font-bold text-gray-800 mb-3">Akun Belum Dipetakan</h1>
@@ -41,5 +42,6 @@ export default function PerluPemetaan() {
         </button>
       </div>
     </div>
+    </PageWrapper>
   );
 }

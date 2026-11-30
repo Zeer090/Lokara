@@ -1,8 +1,11 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../../api/klien.js';
+import PageWrapper from '../../components/PageWrapper.jsx';
+import { useToast } from '../../components/Toast.jsx';
 
 export default function Penugasan() {
+  const { toast } = useToast();
   const qc = useQueryClient();
   const [form, setForm] = useState({ pengguna_id: '', lokasi_id: '' });
   const [errorMsg, setErrorMsg] = useState('');
@@ -46,7 +49,7 @@ export default function Penugasan() {
       qc.invalidateQueries({ queryKey: ['sistem_penugasan'] });
       qc.invalidateQueries({ queryKey: ['sistem_gedung_tanpa_pengelola'] });
       setForm({ pengguna_id: '', lokasi_id: '' });
-      alert('Penugasan pengelola gedung berhasil disimpan.');
+      toast.success('Penugasan pengelola gedung berhasil disimpan.');
     },
     onError: (err) => {
       setErrorMsg(err.response?.data?.galat || err.response?.data?.message || 'Gagal menyimpan penugasan.');
@@ -65,7 +68,7 @@ export default function Penugasan() {
       qc.invalidateQueries({ queryKey: ['sistem_gedung_tanpa_pengelola'] });
     },
     onError: (err) => {
-      alert(err.response?.data?.galat || 'Gagal menghapus penugasan.');
+      toast.error(err.response?.data?.galat || 'Gagal menghapus penugasan.');
     },
   });
 
@@ -79,16 +82,16 @@ export default function Penugasan() {
   };
 
   return (
+    <PageWrapper>
     <div className="max-w-5xl mx-auto p-6 space-y-6">
       <div>
         <h1 className="text-3xl font-bold text-slate-900 mb-1">Penugasan Pengelola Gedung</h1>
         <p className="text-sm text-slate-500">
-          Tautkan akun staf pengelola gedung resmi (Bu Eci &amp; tim) ke fasilitas gedung yang menjadi wewenangnya.
+          Tautkan akun staf pengelola gedung resmi (Pengelola &amp; tim) ke fasilitas gedung yang menjadi wewenangnya.
         </p>
       </div>
 
       <div className="bg-blue-50 border border-blue-200 p-4 rounded-2xl text-xs text-blue-800 flex items-start gap-2">
-        <span className="text-base">ℹ️</span>
         <span>
           <strong>Ketentuan Bisnis:</strong> Ruangan (kelas, lab, ruang rapat) tidak memiliki pengelola karena
           persetujuannya otomatis. Penugasan hanya berlaku untuk <strong>Gedung</strong> yang memerlukan verifikasi manual surat permohonan.
@@ -96,11 +99,11 @@ export default function Penugasan() {
       </div>
 
       {/* Form Tambah Penugasan */}
-      <div className="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6 space-y-4">
+      <div className="bg-white/90 backdrop-blur-md rounded-2xl shadow-sm border border-slate-200/80 p-6 space-y-4">
         <h2 className="font-bold text-slate-800 text-sm">Tugaskan Pengelola Baru</h2>
         {errorMsg && (
           <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-xs font-medium">
-            ❌ {errorMsg}
+            {errorMsg}
           </div>
         )}
 
@@ -150,14 +153,13 @@ export default function Penugasan() {
       </div>
 
       {/* Tabel Penugasan Aktif */}
-      <div className="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6 space-y-4">
+      <div className="bg-white/90 backdrop-blur-md rounded-2xl shadow-sm border border-slate-200/80 p-6 space-y-4">
         <h2 className="font-bold text-slate-800 text-sm">Daftar Penugasan Aktif</h2>
 
         {isLoading ? (
           <div className="py-16 text-center text-xs text-slate-400">Memuat data penugasan...</div>
         ) : listPenugasan.length === 0 ? (
           <div className="py-16 text-center text-slate-400">
-            <p className="text-3xl mb-2">🔗</p>
             <p className="text-sm">Belum ada gedung yang ditugaskan ke pengelola.</p>
           </div>
         ) : (
@@ -197,5 +199,6 @@ export default function Penugasan() {
         )}
       </div>
     </div>
+    </PageWrapper>
   );
 }

@@ -3,9 +3,12 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../../api/klien.js';
 import { parseTeksRingkas } from '../../utils/format.js';
+import PageWrapper from '../../components/PageWrapper.jsx';
+import { useToast } from '../../components/Toast.jsx';
 
 function TeksChat({ teks }) {
   return (
+    <PageWrapper>
     <>
       {parseTeksRingkas(teks).map((tok, i) => {
         if (tok.type === 'bold') return <strong key={i} className="font-semibold">{tok.value}</strong>;
@@ -13,6 +16,7 @@ function TeksChat({ teks }) {
         return <React.Fragment key={i}>{tok.value}</React.Fragment>;
       })}
     </>
+    </PageWrapper>
   );
 }
 
@@ -36,7 +40,7 @@ const statusKasus = {
   diputuskan:    { label: 'Menunggu Pengajuan Ulang', cls: 'bg-blue-100 text-blue-700 border-blue-200' },
   diajukan_ulang:{ label: 'Menunggu ACC Pengelola', cls: 'bg-indigo-100 text-indigo-700 border-indigo-200' },
   selesai:       { label: 'Selesai',                cls: 'bg-emerald-100 text-emerald-700 border-emerald-200' },
-  diserahkan:    { label: 'Ditangani Bu Eci',       cls: 'bg-slate-100 text-slate-600 border-slate-200' },
+  diserahkan:    { label: 'Ditangani Pengelola',       cls: 'bg-slate-100 text-slate-600 border-slate-200' },
 };
 
 // ─── Kartu Usulan Agent ───────────────────────────────────────────────────────
@@ -58,17 +62,17 @@ function KartuUsulan({ usulan, kasusId, onPilih }) {
   return (
     <div className="border border-indigo-200 bg-indigo-50/80 rounded-xl p-3 mt-1.5 space-y-1.5 max-w-sm">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-indigo-700 font-bold text-[11px] uppercase tracking-wide">💡 Opsi Pengganti</span>
+        <span className="text-indigo-700 font-bold text-[11px] uppercase tracking-wide">Opsi Pengganti</span>
         {usulan.bentrok_dicek && (
           <span className="text-[10px] bg-emerald-100 text-emerald-700 border border-emerald-200 px-1.5 py-0.5 rounded-full font-medium">
-            ✓ Bebas bentrok
+             Bebas bentrok
           </span>
         )}
       </div>
       <p className="text-xs font-bold text-slate-800">{usulan.lokasi?.nama || usulan.lokasi_nama || 'Lokasi Pengganti'}</p>
       <div className="text-[11px] text-slate-600 space-y-0.5 leading-snug">
-        <p>📅 {fmtTgl(usulan.mulai)} — {fmtTgl(usulan.selesai)}</p>
-        {usulan.kapasitas && <p>👥 Kap. {usulan.kapasitas} org {usulan.catatan ? `• ${usulan.catatan}` : ''}</p>}
+        <p>{fmtTgl(usulan.mulai)} — {fmtTgl(usulan.selesai)}</p>
+        {usulan.kapasitas && <p>Kap. {usulan.kapasitas} org {usulan.catatan ? `• ${usulan.catatan}` : ''}</p>}
       </div>
 
       {!konfirmasi ? (
@@ -134,9 +138,9 @@ function LayarLangkahBerikutnya({ kasus, tautanWa, onAjukanUlang, sudahAjukanUla
 
   return (
     <div className="bg-blue-50 border border-blue-200 rounded-xl p-5 space-y-4">
-      <p className="text-sm font-bold text-blue-800">📋 Langkah Selanjutnya</p>
+      <p className="text-sm font-bold text-blue-800">Langkah Selanjutnya</p>
       <p className="text-xs text-blue-600 italic">
-        ⚠️ Pesan ke Bu Eci tidak terkirim otomatis. Tekan tombol di bawah untuk membuka WhatsApp.
+        Pesan ke Pengelola tidak terkirim otomatis. Tekan tombol di bawah untuk membuka WhatsApp.
       </p>
 
       {/* Step 1: WA */}
@@ -150,7 +154,7 @@ function LayarLangkahBerikutnya({ kasus, tautanWa, onAjukanUlang, sudahAjukanUla
             onClick={() => step === 1 && setStep(2)}
             className="inline-block bg-green-600 hover:bg-green-700 text-white text-xs font-semibold px-4 py-2 rounded-lg transition"
           >
-            💬 Buka WhatsApp Bu Eci
+            Buka WhatsApp Pengelola
           </a>
         ) : (
           <p className="text-xs text-slate-400 italic">Kontak admin belum tersedia</p>
@@ -162,14 +166,14 @@ function LayarLangkahBerikutnya({ kasus, tautanWa, onAjukanUlang, sudahAjukanUla
         <p className="text-xs font-semibold text-slate-700 mb-1">Langkah 2 — Ajukan Reservasi Pengganti</p>
         <p className="text-[11px] text-slate-500 mb-2">Memakai surat yang sama. Tidak perlu unggah surat baru.</p>
         {step === 3 || sudahAjukanUlang ? (
-          <span className="text-xs text-emerald-600 font-semibold">✅ Sudah diajukan</span>
+          <span className="text-xs text-emerald-600 font-semibold"> Sudah diajukan</span>
         ) : (
           <button
             onClick={handleAjukanUlang}
             disabled={loading || step < 2}
             className="bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-white text-xs font-semibold px-4 py-2 rounded-lg transition"
           >
-            {loading ? 'Mengajukan...' : '📤 Ajukan Reservasi'}
+            {loading ? 'Mengajukan...' : 'Ajukan Reservasi'}
           </button>
         )}
       </div>
@@ -189,6 +193,7 @@ function LayarLangkahBerikutnya({ kasus, tautanWa, onAjukanUlang, sudahAjukanUla
 
 // ─── Komponen Utama ───────────────────────────────────────────────────────────
 export default function Negosiasi() {
+  const { toast } = useToast();
   const { kasusId } = useParams();
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -226,7 +231,7 @@ export default function Negosiasi() {
     onMutate: () => setAgentTyping(true),
     onSettled: () => setAgentTyping(false),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['kasus', kasusId] }),
-    onError: (err) => alert(err.response?.data?.galat || 'Gagal mengirim pesan.'),
+    onError: (err) => toast.error(err.response?.data?.galat || 'Gagal mengirim pesan.'),
   });
 
   // Pilih usulan
@@ -241,7 +246,7 @@ export default function Negosiasi() {
       return res.data;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['kasus', kasusId] }),
-    onError: (err) => alert(err.response?.data?.galat || 'Gagal memilih usulan.'),
+    onError: (err) => toast.error(err.response?.data?.galat || 'Gagal memilih usulan.'),
   });
 
   // Ajukan ulang
@@ -251,7 +256,7 @@ export default function Negosiasi() {
       return res.data;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['kasus', kasusId] }),
-    onError: (err) => alert(err.response?.data?.galat || 'Gagal mengajukan ulang.'),
+    onError: (err) => toast.error(err.response?.data?.galat || 'Gagal mengajukan ulang.'),
   });
 
   const handleKirim = () => {
@@ -313,14 +318,14 @@ export default function Negosiasi() {
         {/* ── Kolom Kiri: Informasi Kasus ── */}
         <div className="lg:w-80 space-y-3 flex-shrink-0">
           {/* Reservasi Asal */}
-          <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-2">
+          <div className="bg-white/90 backdrop-blur-md rounded-xl border border-white/80 shadow-sm p-4 space-y-2">
             <p className="text-xs font-bold text-slate-500 uppercase tracking-wide">Reservasi yang Tergusur</p>
             <div className="space-y-1 text-sm text-slate-700">
               <p className="font-semibold text-base text-red-700">{kasus?.reservasi?.lokasi?.nama || '-'}</p>
-              <p className="text-xs text-slate-500">📅 {fmtTgl(kasus?.reservasi?.mulai)}</p>
-              <p className="text-xs text-slate-500">⏱ s.d. {fmtTgl(kasus?.reservasi?.selesai)}</p>
+              <p className="text-xs text-slate-500">{fmtTgl(kasus?.reservasi?.mulai)}</p>
+              <p className="text-xs text-slate-500">s.d. {fmtTgl(kasus?.reservasi?.selesai)}</p>
               {kasus?.reservasi?.keperluan && (
-                <p className="text-xs text-slate-500">🎯 {kasus.reservasi.keperluan}</p>
+                <p className="text-xs text-slate-500">{kasus.reservasi.keperluan}</p>
               )}
             </div>
             <span className="inline-block text-[10px] bg-red-100 text-red-700 border border-red-200 px-2 py-0.5 rounded-full font-bold">
@@ -329,7 +334,7 @@ export default function Negosiasi() {
           </div>
 
           {/* Alasan Penggusuran */}
-          <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+          <div className="bg-white/90 backdrop-blur-md rounded-xl border border-white/80 shadow-sm p-4">
             <p className="text-xs font-bold text-slate-500 uppercase tracking-wide mb-2">Alasan Penggusuran</p>
             {kasus?.acara_kampus && (
               <p className="text-xs text-slate-500 mb-1">
@@ -349,7 +354,7 @@ export default function Negosiasi() {
               rel="noopener noreferrer"
               className="flex items-center justify-center gap-2 w-full bg-green-600 hover:bg-green-700 text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition shadow-sm"
             >
-              💬 Chat Bu Eci via WhatsApp
+              Chat Pengelola via WhatsApp
             </a>
           ) : (
             <div className="text-center text-xs text-slate-400 italic bg-slate-50 rounded-xl px-4 py-3 border">
@@ -359,10 +364,10 @@ export default function Negosiasi() {
         </div>
 
         {/* ── Kolom Kanan: Chat ── */}
-        <div className="flex-1 flex flex-col bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden" style={{ minHeight: 480 }}>
+        <div className="flex-1 flex flex-col bg-white/90 backdrop-blur-md rounded-xl border border-white/80 shadow-sm overflow-hidden" style={{ minHeight: 480 }}>
           {/* Header chat */}
           <div className="px-4 py-3 border-b border-slate-100 bg-slate-50 flex items-center gap-2">
-            <span className="text-sm font-semibold text-slate-700">🤖 Percakapan dengan Agen AI</span>
+            <span className="text-sm font-semibold text-slate-700">Percakapan dengan Agen AI</span>
             <span className="text-[10px] text-slate-400 ml-auto">Usulan ini belum disetujui. Persetujuan akhir hanya dari pengelola gedung.</span>
           </div>
 
@@ -393,7 +398,7 @@ export default function Negosiasi() {
                     <TeksChat teks={isiBersih} />
                   </div>
                   <span className="text-[10px] text-slate-400 mt-0.5 mx-1">
-                    {isAgent ? '🤖 Agen • ' : ''}{new Date(m.dibuat_pada).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}
+                    {isAgent ? 'Agen • ' : ''}{new Date(m.dibuat_pada).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}
                   </span>
 
                   {/* Kartu usulan yang terkait pesan agent */}
@@ -417,7 +422,7 @@ export default function Negosiasi() {
               .filter(u => u && (!u.pesan_id || !Array.isArray(pesan) || !pesan.some(p => p && p.id === u.pesan_id)) && ['diusulkan', 'ditawarkan'].includes(u.status))
               .map(u => (
                 <div key={u.id} className="items-start flex flex-col">
-                  <span className="text-[10px] text-indigo-600 font-semibold mb-0.5 ml-1">🤖 Rekomendasi Jadwal Alternatif</span>
+                  <span className="text-[10px] text-indigo-600 font-semibold mb-0.5 ml-1">Rekomendasi Jadwal Alternatif</span>
                   <KartuUsulan usulan={u} kasusId={kasusId} onPilih={handlePilihUsulan} />
                 </div>
               ))
@@ -426,11 +431,11 @@ export default function Negosiasi() {
             {/* Agent sedang mengetik */}
             {agentTyping && (
               <div className="flex items-start gap-2">
-                <span className="text-[10px] text-slate-400">🤖 Agen AI</span>
+                <span className="text-[10px] text-slate-400">Agen AI</span>
                 <div className="bg-slate-100 text-slate-500 px-4 py-2 rounded-xl text-sm italic flex items-center gap-2">
-                  <span className="animate-pulse">●</span>
-                  <span className="animate-pulse" style={{ animationDelay: '0.2s' }}>●</span>
-                  <span className="animate-pulse" style={{ animationDelay: '0.4s' }}>●</span>
+                  <span className="animate-pulse"></span>
+                  <span className="animate-pulse" style={{ animationDelay: '0.2s' }}></span>
+                  <span className="animate-pulse" style={{ animationDelay: '0.4s' }}></span>
                   <span className="ml-1">Agen sedang mencari jadwal…</span>
                 </div>
               </div>
@@ -456,7 +461,7 @@ export default function Negosiasi() {
             <div className="border-t border-slate-100 p-4 bg-slate-50">
               <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 text-center space-y-2">
                 <p className="text-sm font-semibold text-amber-800">Kasus ini telah diserahkan ke pengelola.</p>
-                <p className="text-xs text-amber-600">Silakan hubungi Bu Eci langsung via WhatsApp.</p>
+                <p className="text-xs text-amber-600">Silakan hubungi Pengelola Reservasi langsung via WhatsApp.</p>
                 {tautanWa && (
                   <a
                     href={tautanWa}
@@ -464,14 +469,14 @@ export default function Negosiasi() {
                     rel="noopener noreferrer"
                     className="inline-block bg-green-600 hover:bg-green-700 text-white text-xs font-semibold px-5 py-2 rounded-lg transition"
                   >
-                    💬 Chat Bu Eci
+                    Chat Pengelola
                   </a>
                 )}
               </div>
             </div>
           ) : kasusSelesai && kasus?.status !== 'diputuskan' ? (
             <div className="border-t border-slate-100 p-3 bg-emerald-50 text-center">
-              <p className="text-sm text-emerald-700 font-semibold">✅ Kasus ini telah {statusInfo.label.toLowerCase()}.</p>
+              <p className="text-sm text-emerald-700 font-semibold"> Kasus ini telah {statusInfo.label.toLowerCase()}.</p>
             </div>
           ) : kasus?.status !== 'diputuskan' ? (
             <div className="border-t border-slate-100 p-2.5 space-y-2 bg-slate-50/50">
@@ -480,7 +485,7 @@ export default function Negosiasi() {
                   'Carikan jadwal pengganti',
                   'Geser minggu depan pagi',
                   'Kenapa reservasi digusur?',
-                  'Hubungi Bu Eci',
+                  'Hubungi Pengelola',
                 ].map((chip) => (
                   <button
                     key={chip}

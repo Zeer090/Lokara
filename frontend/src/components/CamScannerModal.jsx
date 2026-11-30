@@ -181,10 +181,10 @@ export default function CamScannerModal({ open, onClose, onSelesaiPdf }) {
             const pct = Math.min(100, Math.round((stableMsRef.current / STABLE_TARGET_MS) * 100));
             const statusText =
               pct < 35
-                ? '📄 Kertas terdeteksi! Tahan posisi agar stabil...'
+                ? 'Kertas terdeteksi! Tahan posisi agar stabil...'
                 : pct < 80
-                  ? '📸 Stabil! Jangan bergerak...'
-                  : '⚡ Siap memindai! Tahan sebentar...';
+                  ? 'Stabil! Jangan bergerak...'
+                  : 'Siap memindai! Tahan sebentar...';
             syncUi(true, pct, statusText);
 
             if (stableMsRef.current >= STABLE_TARGET_MS) {
@@ -193,7 +193,7 @@ export default function CamScannerModal({ open, onClose, onSelesaiPdf }) {
             }
           } else {
             lastBoxRef.current = box;
-            syncUi(true, 0, '📄 Kertas terdeteksi — tekan tombol Jepret');
+            syncUi(true, 0, 'Kertas terdeteksi — tekan tombol Jepret');
           }
         } else {
           // Toleransi 4 miss (~180ms) agar border hijau tidak kedip-kedip saat cahaya/tangan goyang
@@ -202,7 +202,7 @@ export default function CamScannerModal({ open, onClose, onSelesaiPdf }) {
             lastBoxRef.current = null;
             smoothBoxRef.current = null;
             stableMsRef.current = Math.max(0, stableMsRef.current - DETECT_INTERVAL_MS);
-            syncUi(false, 0, '🔍 Arahkan kamera ke kertas surat...');
+            syncUi(false, 0, 'Arahkan kamera ke kertas surat...');
           }
         }
       }
@@ -482,7 +482,6 @@ export default function CamScannerModal({ open, onClose, onSelesaiPdf }) {
         {/* Header */}
         <div className="px-4 py-3 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span className="text-lg">📸</span>
             <div>
               <h3 className="text-sm font-bold leading-tight">SMARTSPACE CamScanner</h3>
               <p className="text-[11px] text-slate-400">
@@ -497,7 +496,7 @@ export default function CamScannerModal({ open, onClose, onSelesaiPdf }) {
             onClick={handleTutup}
             className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300"
           >
-            ✕ Tutup
+             Tutup
           </button>
         </div>
 
@@ -523,7 +522,7 @@ export default function CamScannerModal({ open, onClose, onSelesaiPdf }) {
                     : 'bg-slate-800 border-slate-700 text-slate-400'
                 }`}
               >
-                ⚡ Auto-Scan: {autoScan ? 'ON' : 'OFF'}
+                Auto-Scan: {autoScan ? 'ON' : 'OFF'}
               </button>
             </div>
 
@@ -531,7 +530,6 @@ export default function CamScannerModal({ open, onClose, onSelesaiPdf }) {
             <div className="relative bg-black rounded-xl overflow-hidden border border-slate-700 flex items-center justify-center min-h-[280px] sm:min-h-[360px]">
               {kameraError ? (
                 <div className="p-6 text-center space-y-3">
-                  <p className="text-3xl">📷</p>
                   <p className="text-xs text-rose-300 max-w-sm mx-auto">{kameraError}</p>
                 </div>
               ) : (
@@ -563,7 +561,7 @@ export default function CamScannerModal({ open, onClose, onSelesaiPdf }) {
             {/* Controls */}
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
               <label className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded-xl text-xs font-semibold cursor-pointer transition">
-                🖼️ Pilih dari Galeri
+                Pilih dari Galeri
                 <input
                   type="file"
                   accept="image/*"
@@ -581,7 +579,6 @@ export default function CamScannerModal({ open, onClose, onSelesaiPdf }) {
                   onClick={() => jepretFrame(lastBoxRef.current)}
                   className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white rounded-xl text-xs font-bold shadow-lg transition flex items-center gap-2"
                 >
-                  <span>📸</span>
                   <span>{processing ? 'Memproses...' : 'Jepret Sekarang'}</span>
                 </button>
               )}
@@ -672,7 +669,7 @@ export default function CamScannerModal({ open, onClose, onSelesaiPdf }) {
                   onClick={terapkanBorderManual}
                   className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 rounded-lg text-xs font-bold"
                 >
-                  {processing ? 'Memproses...' : '✅ Terapkan Border'}
+                  {processing ? 'Memproses...' : ' Terapkan Border'}
                 </button>
               </div>
             ) : (
@@ -703,9 +700,9 @@ export default function CamScannerModal({ open, onClose, onSelesaiPdf }) {
             <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-800/70 p-2.5 rounded-xl border border-slate-700">
               <div className="flex flex-wrap gap-1.5">
                 {[
-                  { id: 'magic', label: '✨ Magic Color' },
-                  { id: 'bw', label: '🖤 Hitam Putih' },
-                  { id: 'asli', label: '🖼️ Asli' },
+                  { id: 'magic', label: 'Magic Color' },
+                  { id: 'bw', label: 'Hitam Putih' },
+                  { id: 'asli', label: 'Asli' },
                 ].map((f) => (
                   <button
                     key={f.id}
@@ -731,7 +728,7 @@ export default function CamScannerModal({ open, onClose, onSelesaiPdf }) {
                   className="px-2.5 py-1.5 bg-blue-600/80 hover:bg-blue-600 rounded-lg text-[11px] font-semibold"
                   title="Sesuaikan border kertas secara manual"
                 >
-                  📐 Atur Border
+                  Atur Border
                 </button>
                 {activePage?.cropBox ? (
                   <button
@@ -741,7 +738,7 @@ export default function CamScannerModal({ open, onClose, onSelesaiPdf }) {
                     className="px-2.5 py-1.5 bg-slate-700 hover:bg-slate-600 rounded-lg text-[11px] font-semibold"
                     title="Tampilkan penuh tanpa auto-crop"
                   >
-                    ⛶ Full Frame
+                    Full Frame
                   </button>
                 ) : (
                   <button
@@ -751,7 +748,7 @@ export default function CamScannerModal({ open, onClose, onSelesaiPdf }) {
                     className="px-2.5 py-1.5 bg-emerald-700/80 hover:bg-emerald-600 rounded-lg text-[11px] font-semibold"
                     title="Crop otomatis sesuai tepi kertas"
                   >
-                    ✂️ Auto-Crop
+                    Auto-Crop
                   </button>
                 )}
                 <button
@@ -768,8 +765,7 @@ export default function CamScannerModal({ open, onClose, onSelesaiPdf }) {
                   onClick={handleHapusHalaman}
                   className="px-2.5 py-1.5 bg-rose-600/80 hover:bg-rose-600 rounded-lg text-[11px] font-semibold"
                 >
-                  🗑️
-                </button>
+                                  </button>
               </div>
             </div>
 
@@ -780,7 +776,7 @@ export default function CamScannerModal({ open, onClose, onSelesaiPdf }) {
                 onClick={() => setModeLayar('kamera')}
                 className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded-xl text-xs font-semibold"
               >
-                ➕ Tambah Halaman
+                Tambah Halaman
               </button>
 
               <button
@@ -789,7 +785,7 @@ export default function CamScannerModal({ open, onClose, onSelesaiPdf }) {
                 onClick={handleSelesai}
                 className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold shadow-lg transition"
               >
-                ✅ Selesai &amp; Buat PDF ({halamanList.length} Hal)
+                 Selesai &amp; Buat PDF ({halamanList.length} Hal)
               </button>
             </div>
               </>

@@ -2,6 +2,7 @@ import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../../api/klien.js';
+import PageWrapper from '../../components/PageWrapper.jsx';
 
 const fmtWaktu = (iso) => {
   if (!iso) return '-';
@@ -53,6 +54,7 @@ export default function Notifikasi() {
   const adaBelumDibaca = notifs.some(n => !n.dibaca_pada);
 
   return (
+    <PageWrapper>
     <div className="max-w-2xl mx-auto p-6 space-y-4">
       <div className="flex justify-between items-center">
         <h1 className="text-3xl font-bold text-slate-900">Notifikasi</h1>
@@ -71,11 +73,10 @@ export default function Notifikasi() {
         <div className="text-center py-16 text-slate-400 text-sm">Memuat notifikasi…</div>
       ) : notifs.length === 0 ? (
         <div className="text-center py-16 text-slate-400">
-          <p className="text-3xl mb-2">🔔</p>
           <p className="text-sm">Belum ada notifikasi.</p>
         </div>
       ) : (
-        <div className="bg-white rounded-xl shadow-sm border border-slate-200 divide-y divide-slate-100">
+        <div className="bg-white/90 backdrop-blur-md rounded-xl shadow-sm border border-white/80 divide-y divide-slate-100/80">
           {notifs.map(n => (
             <div
               key={n.id}
@@ -100,5 +101,6 @@ export default function Notifikasi() {
         </div>
       )}
     </div>
+    </PageWrapper>
   );
 }

@@ -3,6 +3,8 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import api from '../../api/klien.js';
 import TombolChatAdmin from '../../components/TombolChatAdmin.jsx';
+import PageWrapper from '../../components/PageWrapper.jsx';
+import { useToast } from '../../components/Toast.jsx';
 
 const statusColor = {
   disetujui: 'bg-emerald-100 text-emerald-800 border-emerald-200',
@@ -60,7 +62,7 @@ const DetailReservasi = () => {
       setPesanBatal('Reservasi berhasil dibatalkan.');
       refetch();
     } catch (err) {
-      alert(err.response?.data?.galat || 'Gagal membatalkan reservasi.');
+      toast.error(err.response?.data?.galat || 'Gagal membatalkan reservasi.');
     } finally {
       setBatalLoading(false);
     }
@@ -80,7 +82,7 @@ const DetailReservasi = () => {
       a.click();
       document.body.removeChild(a);
     } catch (err) {
-      alert(err.response?.data?.galat || 'Gagal mengunduh berkas surat.');
+      toast.error(err.response?.data?.galat || 'Gagal mengunduh berkas surat.');
     } finally {
       setDownloading(false);
     }
@@ -100,7 +102,7 @@ const DetailReservasi = () => {
       a.click();
       document.body.removeChild(a);
     } catch (err) {
-      alert(err.response?.data?.galat || 'Gagal mengunduh memo persetujuan.');
+      toast.error(err.response?.data?.galat || 'Gagal mengunduh memo persetujuan.');
     } finally {
       setDownloading(false);
     }
@@ -108,10 +110,12 @@ const DetailReservasi = () => {
 
   if (isLoading) {
     return (
+      <PageWrapper>
       <div className="py-24 text-center">
         <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-blue-600 border-t-transparent mb-3"></div>
         <p className="text-xs text-slate-500">Memuat detail reservasi #{id}...</p>
       </div>
+      </PageWrapper>
     );
   }
 
@@ -140,7 +144,7 @@ const DetailReservasi = () => {
         <div className="p-4 bg-red-50 border border-red-300 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
           <div>
             <p className="text-xs font-bold text-red-800 flex items-center gap-1.5">
-              <span>⚠️</span> Reservasi Ini Mengalami Konflik / Tergusur
+Reservasi Ini Mengalami Konflik / Tergusur
             </p>
             <p className="text-[11px] text-red-600 mt-0.5">
               Acara kampus telah dijadwalkan pada waktu yang sama. Agen AI siap membantu Anda mencari jadwal pengganti.
@@ -161,13 +165,13 @@ const DetailReservasi = () => {
         </div>
       )}
 
-      <div className="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6 space-y-5">
+      <div className="bg-white/90 backdrop-blur-md rounded-2xl shadow-sm border border-white/80 p-6 space-y-5">
         <div className="flex items-start justify-between border-b border-slate-100 pb-4">
           <div>
             <span className={`inline-block text-[11px] font-semibold uppercase px-2 py-0.5 rounded-full mb-1 ${
-              isGedung ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700'
+              isGedung ? 'bg-blue-100 text-blue-700' : 'bg-blue-100 text-blue-700'
             }`}>
-              {isGedung ? '🏛️ Gedung' : '🚪 Ruangan'}
+              {isGedung ? 'Gedung' : 'Ruangan'}
             </span>
             <h1 className="text-xl font-bold text-slate-800">{reservasi.lokasi?.nama || '-'}</h1>
             <p className="text-xs text-slate-400 font-mono mt-0.5">Kode Booking: {reservasi.kode || id}</p>
@@ -216,7 +220,7 @@ const DetailReservasi = () => {
               disabled={downloading}
               className="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold shadow-sm transition flex items-center gap-1.5"
             >
-              <span>📄</span> Unduh Memo Persetujuan (PDF)
+Unduh Memo Persetujuan (PDF)
             </button>
           )}
 
@@ -226,11 +230,11 @@ const DetailReservasi = () => {
               disabled={downloading}
               className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold border border-slate-200/80 transition flex items-center gap-1.5"
             >
-              <span>👁️</span> Lihat Surat Permohonan Saya (PDF)
+Lihat Surat Permohonan Saya (PDF)
             </button>
           )}
 
-          {/* Hubungi Pengelola Gedung (Bu Eci) */}
+          {/* Hubungi Pengelola Gedung (Pengelola Reservasi) */}
           <TombolChatAdmin reservasiId={reservasi.id} kasusId={reservasi.kasus_penggusuran?.id} />
 
           {(isMenunggu || isDisetujui) && (

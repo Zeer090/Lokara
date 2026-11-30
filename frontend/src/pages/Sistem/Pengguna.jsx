@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../../api/klien.js';
+import PageWrapper from '../../components/PageWrapper.jsx';
 
 const roleBadge = {
   pengguna: 'bg-blue-100 text-blue-800 border-blue-200',
   pengelola_gedung: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-  pengelola_sistem: 'bg-purple-100 text-purple-800 border-purple-200',
+  pengelola_sistem: 'bg-blue-100 text-blue-800 border-blue-200',
   akademik: 'bg-amber-100 text-amber-800 border-amber-200',
 };
 
@@ -64,6 +65,7 @@ export default function Pengguna() {
   });
 
   return (
+    <PageWrapper>
     <div className="max-w-6xl mx-auto p-6 space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -76,12 +78,11 @@ export default function Pengguna() {
           onClick={() => refetch()}
           className="px-3.5 py-2 text-xs font-semibold bg-white border border-slate-200 rounded-xl hover:bg-slate-50 text-slate-700 shadow-sm transition w-fit"
         >
-          🔄 Segarkan
+          Segarkan
         </button>
       </div>
 
       <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-2xl text-xs text-amber-800 flex items-start gap-2">
-        <span className="text-base">⚠️</span>
         <span>
           <strong>Kebijakan Integritas:</strong> Kenaikan peran pengguna (misal menjadi Pengelola Gedung) akan ditolak
           oleh server jika akun tersebut sedang memiliki permohonan reservasi yang masih aktif atau kasus penggusuran
@@ -91,13 +92,13 @@ export default function Pengguna() {
 
       {errorMessage && (
         <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-2xl text-xs text-rose-700 flex items-center justify-between">
-          <span>❌ {errorMessage}</span>
+          <span>{errorMessage}</span>
           <button onClick={() => setErrorMessage('')} className="font-bold ml-2">×</button>
         </div>
       )}
 
       {/* Filter and Table */}
-      <div className="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6 space-y-4">
+      <div className="bg-white/90 backdrop-blur-md rounded-2xl shadow-sm border border-slate-200/80 p-6 space-y-4">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pb-3 border-b border-slate-100">
           <input
             type="text"
@@ -116,7 +117,7 @@ export default function Pengguna() {
             >
               <option value="semua">Semua Peran</option>
               <option value="pengguna">Pengguna (Mahasiswa/Umum)</option>
-              <option value="pengelola_gedung">Pengelola Gedung (Bu Eci)</option>
+              <option value="pengelola_gedung">Pengelola Gedung (Pengelola Reservasi)</option>
               <option value="pengelola_sistem">Pengelola Sistem (Admin)</option>
               <option value="akademik">Bagian Akademik (BAAK)</option>
             </select>
@@ -127,7 +128,6 @@ export default function Pengguna() {
           <div className="py-20 text-center text-xs text-slate-400">Memuat data pengguna...</div>
         ) : filtered.length === 0 ? (
           <div className="py-16 text-center text-slate-400">
-            <p className="text-3xl mb-2">👤</p>
             <p className="text-sm">Tidak ada pengguna yang sesuai kriteria pencarian.</p>
           </div>
         ) : (
@@ -203,5 +203,6 @@ export default function Pengguna() {
         )}
       </div>
     </div>
+    </PageWrapper>
   );
 }

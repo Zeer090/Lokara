@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../../api/klien.js';
 import TombolChatAdmin from '../../components/TombolChatAdmin.jsx';
+import PageWrapper from '../../components/PageWrapper.jsx';
+import { useToast } from '../../components/Toast.jsx';
 
 const formatTgl = (isoStr) => {
   if (!isoStr) return '-';
@@ -29,6 +31,7 @@ const hitungSisaHari = (targetIso) => {
 };
 
 export default function AturJadwal() {
+  const { toast } = useToast();
   const qc = useQueryClient();
   const [tabAktif, setTabAktif] = useState('jadwal'); // 'jadwal' | 'acara' | 'kasus'
   const [filterGedungId, setFilterGedungId] = useState('semua');
@@ -121,7 +124,7 @@ export default function AturJadwal() {
       return res.data;
     },
     onSuccess: (res) => {
-      alert(res.pesan || 'Acara kampus berhasil didaftarkan.');
+      toast.success(res.pesan || 'Acara kampus berhasil didaftarkan.');
       setPratinjauData(null);
       setFormAcara({
         nama: '',
@@ -137,11 +140,12 @@ export default function AturJadwal() {
       setTabAktif('jadwal');
     },
     onError: (err) => {
-      alert(err.response?.data?.galat || err.response?.data?.message || 'Gagal mendaftarkan acara kampus.');
+      toast.error(err.response?.data?.galat || err.response?.data?.message || 'Gagal mendaftarkan acara kampus.');
     },
   });
 
   return (
+    <PageWrapper>
     <div className="max-w-6xl mx-auto p-6 space-y-6">
       {/* Header */}
       <div>
@@ -161,7 +165,7 @@ export default function AturJadwal() {
               : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
           }`}
         >
-          📅 Kalender Jadwal Aktif
+          Kalender Jadwal Aktif
         </button>
         <button
           onClick={() => setTabAktif('acara')}
@@ -171,7 +175,7 @@ export default function AturJadwal() {
               : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
           }`}
         >
-          🏛️ Daftarkan Acara Kampus (Prioritas)
+          Daftarkan Acara Kampus (Prioritas)
         </button>
         <button
           onClick={() => setTabAktif('kasus')}
@@ -181,7 +185,7 @@ export default function AturJadwal() {
               : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
           }`}
         >
-          <span>⏳ Kasus Belum Diputuskan</span>
+          <span>Kasus Belum Diputuskan</span>
           {listKasusTerbuka.length > 0 && (
             <span className="bg-rose-500 text-white text-[10px] px-1.5 py-0.2 rounded-full font-bold">
               {listKasusTerbuka.length}
@@ -192,7 +196,7 @@ export default function AturJadwal() {
 
       {/* TAB 1: KALENDER JADWAL */}
       {tabAktif === 'jadwal' && (
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6 space-y-4">
+        <div className="bg-white/90 backdrop-blur-md rounded-2xl shadow-sm border border-slate-200/80 p-6 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
             <h2 className="font-bold text-slate-800 text-sm">Daftar Jadwal Gedung Disetujui</h2>
             <div className="flex items-center gap-2">
@@ -216,7 +220,6 @@ export default function AturJadwal() {
             <div className="py-16 text-center text-slate-400 text-xs">Memuat jadwal...</div>
           ) : filteredJadwal.length === 0 ? (
             <div className="py-16 text-center text-slate-400">
-              <p className="text-3xl mb-2">🗓️</p>
               <p className="text-sm">Tidak ada jadwal peminjaman disetujui dalam filter ini.</p>
             </div>
           ) : (
@@ -262,7 +265,7 @@ export default function AturJadwal() {
 
       {/* TAB 2: DAFTARKAN ACARA KAMPUS */}
       {tabAktif === 'acara' && (
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6 space-y-5">
+        <div className="bg-white/90 backdrop-blur-md rounded-2xl shadow-sm border border-slate-200/80 p-6 space-y-5">
           <div className="border-b border-slate-100 pb-3">
             <h2 className="font-bold text-slate-800 text-sm">Formulir Pendaftaran Acara Resmi Kampus</h2>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -369,25 +372,25 @@ export default function AturJadwal() {
               }
               className="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-white rounded-xl text-xs font-semibold shadow-sm transition"
             >
-              {mutasiPratinjau.isPending ? 'Memeriksa Dampak Bentrok...' : '🔍 Periksa Pratinjau Dampak Acara'}
+              {mutasiPratinjau.isPending ? 'Memeriksa Dampak Bentrok...' : 'Periksa Pratinjau Dampak Acara'}
             </button>
           </div>
 
           {pratinjauError && (
             <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-xs font-medium">
-              ⚠️ {pratinjauError}
+              {pratinjauError}
             </div>
           )}
 
           {/* Hasil Pratinjau */}
           {pratinjauData && (
             <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3 text-xs">
-              <h3 className="font-bold text-slate-800 text-sm">📋 Hasil Pratinjau Dampak Penggusuran</h3>
+              <h3 className="font-bold text-slate-800 text-sm">Hasil Pratinjau Dampak Penggusuran</h3>
               {pratinjauData.jumlah_terdampak > 0 ? (
                 <div className="space-y-2">
                   <div className="bg-amber-50 border border-amber-200 p-3 rounded-xl text-amber-800">
                     <p className="font-semibold">
-                      ⚠️ Acara ini akan menggusur {pratinjauData.jumlah_terdampak} reservasi yang telah disetujui sebelumnya:
+                      Acara ini akan menggusur {pratinjauData.jumlah_terdampak} reservasi yang telah disetujui sebelumnya:
                     </p>
                     <ul className="list-disc list-inside mt-1.5 space-y-1">
                       {pratinjauData.reservasi_terdampak?.map((r) => (
@@ -404,7 +407,7 @@ export default function AturJadwal() {
                 </div>
               ) : (
                 <div className="bg-emerald-50 border border-emerald-200 p-3 rounded-xl text-emerald-800">
-                  ✅ <strong>Aman!</strong> Tidak ada reservasi disetujui yang bentrok dengan jadwal acara ini.
+                   <strong>Aman!</strong> Tidak ada reservasi disetujui yang bentrok dengan jadwal acara ini.
                 </div>
               )}
 
@@ -415,7 +418,7 @@ export default function AturJadwal() {
                   disabled={mutasiSimpanAcara.isPending || !formAcara.alasan.trim()}
                   className="px-4 py-2.5 bg-rose-600 hover:bg-rose-700 disabled:opacity-40 text-white rounded-xl text-xs font-semibold shadow-sm transition"
                 >
-                  {mutasiSimpanAcara.isPending ? 'Menyimpan Acara...' : '✅ Konfirmasi & Daftarkan Acara Kampus'}
+                  {mutasiSimpanAcara.isPending ? 'Menyimpan Acara...' : ' Konfirmasi & Daftarkan Acara Kampus'}
                 </button>
                 {!formAcara.alasan.trim() && (
                   <span className="text-[11px] text-rose-500 italic">* Alasan kegiatan wajib diisi sebelum menyimpan</span>
@@ -428,7 +431,7 @@ export default function AturJadwal() {
 
       {/* TAB 3: BELUM DIPUTUSKAN PENGGUNA */}
       {tabAktif === 'kasus' && (
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6 space-y-4">
+        <div className="bg-white/90 backdrop-blur-md rounded-2xl shadow-sm border border-slate-200/80 p-6 space-y-4">
           <div className="border-b border-slate-100 pb-3">
             <h2 className="font-bold text-slate-800 text-sm">Daftar Kasus Penggusuran Belum Diputuskan</h2>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -441,7 +444,6 @@ export default function AturJadwal() {
             <div className="py-16 text-center text-slate-400 text-xs">Memuat daftar kasus...</div>
           ) : listKasusTerbuka.length === 0 ? (
             <div className="py-16 text-center text-slate-400">
-              <p className="text-3xl mb-2">🎉</p>
               <p className="text-sm">Tidak ada kasus penggusuran yang sedang tertunda.</p>
             </div>
           ) : (
@@ -477,7 +479,7 @@ export default function AturJadwal() {
                         <td className="py-3 px-4 whitespace-nowrap">
                           {isMendesak ? (
                             <span className="px-2 py-0.5 bg-rose-100 text-rose-700 font-bold rounded-md text-[10px]">
-                              ⚠️ {sisaHari <= 0 ? 'Hari Ini / Lewat' : `${sisaHari} hari lagi`}
+                              {sisaHari <= 0 ? 'Hari Ini / Lewat' : `${sisaHari} hari lagi`}
                             </span>
                           ) : (
                             <span className="text-slate-600">{sisaHari !== null ? `${sisaHari} hari lagi` : '-'}</span>
@@ -496,5 +498,6 @@ export default function AturJadwal() {
         </div>
       )}
     </div>
+    </PageWrapper>
   );
 }

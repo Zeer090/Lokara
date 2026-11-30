@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import api from '../../api/klien.js';
+import PageWrapper from '../../components/PageWrapper.jsx';
+import { downloadJadwalXlsxTemplate } from '../../utils/xlsxTemplate.js';
 
 export default function UploadJadwal() {
   const [file, setFile] = useState(null);
@@ -22,24 +24,10 @@ export default function UploadJadwal() {
   });
 
   const handleDownloadContoh = () => {
-    const r1 = rooms[0]?.nama || 'Lab Komputer 1';
-    const r2 = rooms[1]?.nama || r1;
-
-    const csvContent = [
-      'mata_kuliah;dosen;prodi;tanggal;jam;ruangan',
-      `Algoritma dan Pemrograman;Dr. Ir. Hendra M.T.;Teknik Informatika;2026-11-30;08:00-10:00;${r1}`,
-      `Basis Data Lanjut;Siti Nurhaliza M.Kom.;Sistem Informasi;2026-12-01;10:30-12:30;${r1}`,
-      `Pemrograman Web;Budi Santoso M.Kom.;Teknik Informatika;2026-12-02;13:00-15:00;${r2}`,
-    ].join('\n');
-
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.setAttribute('href', url);
-    link.setAttribute('download', 'contoh_jadwal_kuliah_simpel.csv');
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    downloadJadwalXlsxTemplate({
+      filename: 'template_jadwal_kuliah_smartspace.xlsx',
+      rooms,
+    });
   };
 
   const handleScan = async (e) => {
@@ -96,7 +84,8 @@ export default function UploadJadwal() {
   const siapCount = scanResult?.baris?.filter((b) => b.status_scan === 'siap').length || 0;
 
   return (
-    <div className="min-h-screen bg-slate-50 py-8 px-4 sm:px-6 lg:px-8">
+    <PageWrapper>
+    <div className="min-h-screen bg-transparent py-8 px-4 sm:px-6 lg:px-8">
       <div className="max-w-5xl mx-auto space-y-6">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -116,9 +105,9 @@ export default function UploadJadwal() {
           <button
             type="button"
             onClick={handleDownloadContoh}
-            className="px-3.5 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200/80 rounded-xl text-xs font-semibold transition self-start sm:self-auto"
+            className="px-3.5 py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200/80 rounded-xl text-xs font-semibold transition self-start sm:self-auto"
           >
-            📥 Unduh Contoh Format
+            Unduh Template Excel (.xlsx)
           </button>
         </div>
 
@@ -126,7 +115,6 @@ export default function UploadJadwal() {
         {successInfo && (
           <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-5 text-emerald-900 shadow-sm">
             <div className="flex items-start gap-3">
-              <span className="text-2xl">🎉</span>
               <div className="flex-1">
                 <h3 className="text-sm font-bold">
                   {successInfo.jumlah_tersimpan} Jadwal Kuliah Berhasil Diaktifkan &amp; Terintegrasi!
@@ -156,13 +144,12 @@ export default function UploadJadwal() {
         {/* Error Alert */}
         {errorMessage && (
           <div className="bg-rose-50 border border-rose-200 rounded-2xl p-4 text-rose-900 text-xs sm:text-sm font-medium flex items-center gap-2">
-            <span>⚠️</span>
             <span>{errorMessage}</span>
           </div>
         )}
 
         {/* Single Upload Input Card */}
-        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6">
+        <div className="bg-white/90 backdrop-blur-md rounded-2xl border border-slate-200/80 shadow-sm p-6">
           <form onSubmit={handleScan} className="space-y-4">
             <div className="border-2 border-dashed border-slate-300 hover:border-teal-500 rounded-2xl p-6 text-center transition bg-slate-50/50">
               <input
@@ -181,8 +168,7 @@ export default function UploadJadwal() {
                 className="cursor-pointer flex flex-col items-center justify-center space-y-2"
               >
                 <div className="w-12 h-12 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center text-2xl shadow-sm">
-                  🤖
-                </div>
+                                  </div>
                 {file ? (
                   <div>
                     <p className="text-sm font-bold text-slate-800">{file.name}</p>
@@ -211,11 +197,11 @@ export default function UploadJadwal() {
               >
                 {scanning ? (
                   <>
-                    <span className="animate-spin">⏳</span>
+                    <span className="animate-spin"></span>
                     <span>AI Sedang Memindai Berkas...</span>
                   </>
                 ) : (
-                  <span>🤖 Pindai Jadwal dengan AI</span>
+                  <span>Pindai Jadwal dengan AI</span>
                 )}
               </button>
             </div>
@@ -224,7 +210,7 @@ export default function UploadJadwal() {
 
         {/* Hasil Pemindaian AI */}
         {scanResult && (
-          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+          <div className="bg-white/90 backdrop-blur-md rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
             <div className="px-6 py-4 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
                 <h2 className="text-sm font-bold text-slate-800">
@@ -242,7 +228,7 @@ export default function UploadJadwal() {
                 disabled={activating || siapCount === 0}
                 className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold rounded-xl shadow transition"
               >
-                {activating ? 'Mengintegrasikan...' : `✅ Integrasikan ${siapCount} Jadwal ke Ruangan`}
+                {activating ? 'Mengintegrasikan...' : ` Integrasikan ${siapCount} Jadwal ke Ruangan`}
               </button>
             </div>
 
@@ -262,7 +248,7 @@ export default function UploadJadwal() {
                     <tr key={idx} className="hover:bg-slate-50/70">
                       <td className="py-2.5 px-4">
                         <p className="font-bold text-slate-800">{b.nama_mata_kuliah || '-'}</p>
-                        <p className="text-[11px] text-slate-500">👤 {b.nama_dosen} • Kelas {b.kelas}</p>
+                        <p className="text-[11px] text-slate-500">{b.nama_dosen} • Kelas {b.kelas}</p>
                       </td>
                       <td className="py-2.5 px-4 text-slate-700 font-medium">{b.program_studi}</td>
                       <td className="py-2.5 px-4 text-slate-700">
@@ -270,16 +256,16 @@ export default function UploadJadwal() {
                         {b.tanggal ? <span className="text-slate-400"> ({b.tanggal})</span> : null}
                         <p className="text-[11px] text-slate-500">{b.jam_mulai} - {b.jam_selesai} WIB</p>
                       </td>
-                      <td className="py-2.5 px-4 font-semibold text-slate-800">🚪 {b.lokasi_nama}</td>
+                      <td className="py-2.5 px-4 font-semibold text-slate-800">{b.lokasi_nama}</td>
                       <td className="py-2.5 px-4">
                         {b.status_scan === 'siap' ? (
                           <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">
-                            ✓ Siap Integrasi
+                             Siap Integrasi
                           </span>
                         ) : (
                           <div className="space-y-0.5">
                             <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">
-                              ✕ {b.status_scan === 'bentrok' ? 'Bentrok' : 'Perlu Perbaikan'}
+                               {b.status_scan === 'bentrok' ? 'Bentrok' : 'Perlu Perbaikan'}
                             </span>
                             {Array.isArray(b.galat) && b.galat.length > 0 && (
                               <p className="text-[10px] text-rose-600">{b.galat.join(', ')}</p>
@@ -296,5 +282,6 @@ export default function UploadJadwal() {
         )}
       </div>
     </div>
+    </PageWrapper>
   );
 }

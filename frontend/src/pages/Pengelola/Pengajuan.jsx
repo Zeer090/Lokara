@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import api from '../../api/klien.js';
+import PageWrapper from '../../components/PageWrapper.jsx';
 
 const statusBadge = (status) => {
   const map = {
@@ -13,9 +14,11 @@ const statusBadge = (status) => {
   };
   const key = status?.toLowerCase() || 'menunggu';
   return (
+    <PageWrapper>
     <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold border capitalize ${map[key] || 'bg-slate-100 text-slate-700'}`}>
       {status || 'Menunggu'}
     </span>
+    </PageWrapper>
   );
 };
 
@@ -41,19 +44,19 @@ export default function Pengajuan() {
         <div>
           <h1 className="text-3xl font-bold text-slate-900 mb-1">Daftar Pengajuan Masuk</h1>
           <p className="text-sm text-slate-500">
-            Daftar permohonan reservasi khusus gedung yang Anda kelola (Bu Eci).
+            Daftar permohonan reservasi khusus gedung yang Anda kelola (Pengelola Reservasi).
           </p>
         </div>
         <button
           onClick={() => refetch()}
           className="px-3.5 py-2 text-xs font-semibold bg-white border border-slate-200 rounded-xl hover:bg-slate-50 text-slate-700 shadow-sm transition w-fit"
         >
-          🔄 Segarkan Antrean
+          Segarkan Antrean
         </button>
       </div>
 
       {/* Filter Tabs */}
-      <div className="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6 space-y-4">
+      <div className="bg-white/90 backdrop-blur-md rounded-2xl shadow-sm border border-slate-200/80 p-6 space-y-4">
         <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
           <label className="text-xs font-semibold text-slate-600">Filter Status:</label>
           <div className="flex gap-2 flex-wrap">
@@ -81,7 +84,6 @@ export default function Pengajuan() {
           </div>
         ) : filtered.length === 0 ? (
           <div className="py-16 text-center text-slate-400 text-sm">
-            <p className="text-3xl mb-2">📥</p>
             <p>Tidak ada permohonan peminjaman dalam kategori ini.</p>
           </div>
         ) : (

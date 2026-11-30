@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import api from '../../api/klien.js';
+import PageWrapper from '../../components/PageWrapper.jsx';
 
 const DAYS = [
   { key: 'semua', label: 'Semua Hari' },
@@ -114,7 +115,8 @@ export default function JadwalKuliah() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 py-8 px-4 sm:px-6 lg:px-8">
+    <PageWrapper>
+    <div className="min-h-screen bg-transparent py-8 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto space-y-6">
         {/* Header Breadcrumb & Actions */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -137,19 +139,19 @@ export default function JadwalKuliah() {
               to="/akademik/upload"
               className="px-4 py-2.5 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-bold shadow-sm transition flex items-center gap-1.5"
             >
-              <span>📤 Upload Datasheet Baru</span>
+              <span>Upload Datasheet Baru</span>
             </Link>
             <Link
               to="/jadwal"
               className="px-4 py-2.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-xl text-xs font-semibold shadow-sm transition flex items-center gap-1.5"
             >
-              <span>🗓️ Kalender Publik</span>
+              <span>Kalender Publik</span>
             </Link>
           </div>
         </div>
 
         {/* Filter Toolbar */}
-        <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm space-y-4">
+        <div className="bg-white/90 backdrop-blur-md rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
             {/* Periode Selector */}
             <div>
@@ -256,8 +258,8 @@ export default function JadwalKuliah() {
             Memuat jadwal perkuliahan...
           </div>
         ) : filteredSchedules.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-slate-200/80 p-12 text-center shadow-sm">
-            <div className="text-4xl mb-3">🗓️</div>
+          <div className="bg-white/90 backdrop-blur-md rounded-2xl border border-slate-200/80 p-12 text-center shadow-sm">
+            <div className="text-4xl mb-3"></div>
             <h3 className="text-base font-bold text-slate-800">Tidak ada jadwal perkuliahan ditemukan</h3>
             <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
               Tidak ada sesi perkuliahan yang cocok dengan filter. Unggah berkas CSV jadwal perkuliahan untuk semester ini.
@@ -276,10 +278,9 @@ export default function JadwalKuliah() {
               const dayList = schedulesByDay[day] || [];
               if (selectedDay !== 'semua' && selectedDay !== day) return null;
               return (
-                <div key={day} className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col">
+                <div key={day} className="bg-white/90 backdrop-blur-md rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden flex flex-col">
                   <div className="bg-slate-100/80 px-4 py-3 border-b border-slate-200/60 flex items-center justify-between">
                     <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
-                      <span>📅</span>
                       <span>{day.toUpperCase()}</span>
                     </h3>
                     <span className="text-[11px] font-semibold bg-white border border-slate-200 px-2 py-0.5 rounded-full text-slate-600">
@@ -300,7 +301,7 @@ export default function JadwalKuliah() {
                         >
                           <div className="flex items-start justify-between gap-2 mb-1.5">
                             <span className="text-xs font-extrabold text-teal-800">
-                              ⏰ {formatTime(item.jam_mulai)} - {formatTime(item.jam_selesai)}
+                              {formatTime(item.jam_mulai)} - {formatTime(item.jam_selesai)}
                             </span>
                             <span className="text-[10px] font-bold bg-teal-100 text-teal-800 px-2 py-0.5 rounded-full">
                               Kelas {item.kelas || 'A'}
@@ -316,10 +317,10 @@ export default function JadwalKuliah() {
 
                           <div className="mt-2 pt-2 border-t border-slate-200/60 flex items-center justify-between text-[11px]">
                             <span className="text-slate-600 truncate max-w-[150px]">
-                              👨‍🏫 {item.nama_dosen || 'Dosen Pengampu'}
+                              {item.nama_dosen || 'Dosen Pengampu'}
                             </span>
                             <span className="font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">
-                              🚪 {roomMap[item.lokasi_id] || 'Ruangan'}
+                              {roomMap[item.lokasi_id] || 'Ruangan'}
                             </span>
                           </div>
                         </div>
@@ -332,7 +333,7 @@ export default function JadwalKuliah() {
           </div>
         ) : (
           /* Table View */
-          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+          <div className="bg-white/90 backdrop-blur-md rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className="bg-slate-50 text-slate-600 uppercase tracking-wider font-semibold border-b border-slate-200/70">
@@ -369,12 +370,12 @@ export default function JadwalKuliah() {
                       </td>
                       <td className="py-3 px-4">
                         <span className="font-semibold text-teal-800 bg-teal-50 px-2 py-1 rounded-md">
-                          🚪 {roomMap[item.lokasi_id] || item.lokasi_id}
+                          {roomMap[item.lokasi_id] || item.lokasi_id}
                         </span>
                       </td>
                       <td className="py-3 px-4 text-center">
                         <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
-                          🔒 Terkunci Kuliah
+                          Terkunci Kuliah
                         </span>
                       </td>
                     </tr>
@@ -386,5 +387,6 @@ export default function JadwalKuliah() {
         )}
       </div>
     </div>
+    </PageWrapper>
   );
 }

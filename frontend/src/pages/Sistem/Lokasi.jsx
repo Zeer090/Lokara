@@ -2,8 +2,11 @@ import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../../api/klien.js';
 import { formatFasilitas } from '../../utils/format.js';
+import PageWrapper from '../../components/PageWrapper.jsx';
+import { useToast } from '../../components/Toast.jsx';
 
 export default function LokasiSistem() {
+  const { toast } = useToast();
   const qc = useQueryClient();
   const [modalBuka, setModalBuka] = useState(false);
   const [editId, setEditId] = useState(null);
@@ -42,7 +45,7 @@ export default function LokasiSistem() {
       setForm({ nama: '', jenis: 'ruangan', kapasitas: 40, fasilitas: '', sementara: false });
     },
     onError: (err) => {
-      alert(err.response?.data?.galat || err.response?.data?.message || 'Gagal menyimpan data lokasi.');
+      toast.error(err.response?.data?.galat || err.response?.data?.message || 'Gagal menyimpan data lokasi.');
     },
   });
 
@@ -56,7 +59,7 @@ export default function LokasiSistem() {
       qc.invalidateQueries({ queryKey: ['sistem_lokasi_list'] });
     },
     onError: (err) => {
-      alert(err.response?.data?.galat || 'Gagal mengubah status lokasi.');
+      toast.error(err.response?.data?.galat || 'Gagal mengubah status lokasi.');
     },
   });
 
@@ -79,6 +82,7 @@ export default function LokasiSistem() {
   };
 
   return (
+    <PageWrapper>
     <div className="max-w-6xl mx-auto p-6 space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -95,12 +99,11 @@ export default function LokasiSistem() {
         </button>
       </div>
 
-      <div className="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6 space-y-4">
+      <div className="bg-white/90 backdrop-blur-md rounded-2xl shadow-sm border border-slate-200/80 p-6 space-y-4">
         {isLoading ? (
           <div className="py-20 text-center text-xs text-slate-400">Memuat data lokasi...</div>
         ) : listLokasi.length === 0 ? (
           <div className="py-16 text-center text-slate-400">
-            <p className="text-3xl mb-2">📍</p>
             <p className="text-sm">Belum ada data gedung atau ruangan.</p>
           </div>
         ) : (
@@ -124,7 +127,7 @@ export default function LokasiSistem() {
                     <td className="py-3 px-4">
                       <span
                         className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${l.jenis === 'gedung'
-                          ? 'bg-purple-100 text-purple-800 border border-purple-200'
+                          ? 'bg-blue-100 text-blue-800 border border-blue-200'
                           : 'bg-blue-100 text-blue-800 border border-blue-200'
                           }`}
                       >
@@ -177,7 +180,7 @@ export default function LokasiSistem() {
       {/* Modal Tambah/Edit */}
       {modalBuka && (
         <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-xl p-6 w-full max-w-md space-y-4">
+          <div className="bg-white/90 backdrop-blur-md rounded-2xl shadow-xl p-6 w-full max-w-md space-y-4">
             <div className="flex items-center justify-between pb-2 border-b border-slate-100">
               <h3 className="text-base font-bold text-slate-800">{editId ? 'Ubah Data Lokasi' : 'Tambah Lokasi Baru'}</h3>
               <button onClick={() => setModalBuka(false)} className="text-slate-400 hover:text-slate-600 text-lg">×</button>
@@ -203,7 +206,7 @@ export default function LokasiSistem() {
                   className="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
                 >
                   <option value="ruangan">Ruangan (Persetujuan Otomatis, Tanpa Surat)</option>
-                  <option value="gedung">Gedung (Persetujuan Manual Bu Eci, Wajib Surat PDF)</option>
+                  <option value="gedung">Gedung (Persetujuan Manual Pengelola Reservasi, Wajib Surat PDF)</option>
                 </select>
               </div>
 
@@ -259,5 +262,6 @@ export default function LokasiSistem() {
         </div>
       )}
     </div>
+    </PageWrapper>
   );
 }

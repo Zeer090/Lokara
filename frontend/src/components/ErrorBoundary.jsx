@@ -21,7 +21,6 @@ export default class ErrorBoundary extends React.Component {
         <div className="min-h-screen bg-slate-900 text-white flex items-center justify-center p-6">
           <div className="max-w-xl w-full bg-slate-800 border border-slate-700 rounded-2xl p-6 shadow-2xl space-y-4">
             <div className="flex items-center gap-3">
-              <span className="text-3xl">⚠️</span>
               <div>
                 <h2 className="text-lg font-bold text-rose-400">Terjadi Kendala Tampilan (Runtime Error)</h2>
                 <p className="text-xs text-slate-400">Sistem mendeteksi kesalahan skrip di komponen antarmuka.</p>
@@ -49,7 +48,7 @@ export default class ErrorBoundary extends React.Component {
                 }}
                 className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-xs font-semibold transition"
               >
-                🔄 Reset Sesi &amp; Kembali ke Beranda
+                Reset Sesi &amp; Kembali ke Beranda
               </button>
               <button
                 onClick={() => window.location.reload()}

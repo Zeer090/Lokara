@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import api from '../../api/klien.js';
+import PageWrapper from '../../components/PageWrapper.jsx';
 
 const statusColor = {
   disetujui: 'bg-emerald-100 text-emerald-800 border-emerald-200',
@@ -30,6 +31,7 @@ const Riwayat = () => {
     : listReservasi.filter((r) => r.status?.toLowerCase() === filter.toLowerCase());
 
   return (
+    <PageWrapper>
     <div className="max-w-5xl mx-auto p-6 space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -46,7 +48,7 @@ const Riwayat = () => {
         </Link>
       </div>
 
-      <div className="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6 space-y-5">
+      <div className="bg-white/90 backdrop-blur-md rounded-2xl shadow-sm border border-white/80 p-6 space-y-5">
         {/* Filter Pills */}
         <div className="flex gap-2 flex-wrap border-b border-slate-100 pb-4">
           {statuses.map((s) => (
@@ -72,7 +74,6 @@ const Riwayat = () => {
           </div>
         ) : filtered.length === 0 ? (
           <div className="py-16 text-center text-slate-400 text-sm">
-            <p className="text-3xl mb-2">📋</p>
             <p>Belum ada riwayat reservasi untuk kategori ini.</p>
             <Link to="/app/ajukan" className="mt-3 inline-block text-xs font-semibold text-blue-600 hover:underline">
               Mulai ajukan peminjaman sekarang →
@@ -127,6 +128,7 @@ const Riwayat = () => {
         )}
       </div>
     </div>
+    </PageWrapper>
   );
 };
 

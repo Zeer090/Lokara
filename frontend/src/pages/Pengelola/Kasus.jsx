@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import api from '../../api/klien.js';
+import PageWrapper from '../../components/PageWrapper.jsx';
 
 const fmtTgl = (iso) => {
   if (!iso) return '-';
@@ -16,15 +17,17 @@ const statusMap = {
   diputuskan:     { label: 'Menunggu Pengajuan Ulang', cls: 'bg-blue-100 text-blue-700 border-blue-200' },
   diajukan_ulang: { label: 'Menunggu ACC',            cls: 'bg-indigo-100 text-indigo-700 border-indigo-200' },
   selesai:        { label: 'Selesai',                 cls: 'bg-emerald-100 text-emerald-700 border-emerald-200' },
-  diserahkan:     { label: 'Ditangani Bu Eci',        cls: 'bg-slate-100 text-slate-600 border-slate-200' },
+  diserahkan:     { label: 'Ditangani Pengelola',        cls: 'bg-slate-100 text-slate-600 border-slate-200' },
 };
 
 const StatusBadge = ({ status }) => {
   const s = statusMap[status] || { label: status, cls: 'bg-slate-100 text-slate-600 border-slate-200' };
   return (
+    <PageWrapper>
     <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold border capitalize ${s.cls}`}>
       {s.label}
     </span>
+    </PageWrapper>
   );
 };
 
@@ -56,11 +59,11 @@ export default function Kasus() {
           onClick={() => refetch()}
           className="px-3.5 py-2 text-xs font-semibold bg-white border border-slate-200 rounded-xl hover:bg-slate-50 text-slate-700 shadow-sm transition w-fit"
         >
-          🔄 Segarkan
+          Segarkan
         </button>
       </div>
 
-      <div className="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6 space-y-4">
+      <div className="bg-white/90 backdrop-blur-md rounded-2xl shadow-sm border border-slate-200/80 p-6 space-y-4">
         {/* Filter Pills */}
         <div className="flex items-center gap-3 border-b border-slate-100 pb-4 flex-wrap">
           <label className="text-xs font-semibold text-slate-600">Filter Status:</label>
@@ -89,12 +92,10 @@ export default function Kasus() {
           </div>
         ) : isError ? (
           <div className="py-16 text-center text-rose-500 text-sm">
-            <p className="text-3xl mb-2">⚠️</p>
             <p>Gagal memuat data. <button onClick={() => refetch()} className="underline">Coba lagi</button></p>
           </div>
         ) : daftar.length === 0 ? (
           <div className="py-16 text-center text-slate-400 text-sm">
-            <p className="text-3xl mb-2">📂</p>
             <p>Tidak ada kasus dalam kategori ini.</p>
           </div>
         ) : (

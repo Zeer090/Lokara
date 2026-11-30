@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
+import { motion, AnimatePresence } from 'motion/react';
 import api from '../../api/klien.js';
 import CamScannerModal from '../../components/CamScannerModal.jsx';
+import PageWrapper from '../../components/PageWrapper.jsx';
 
 const fetchLokasiList = async () => {
   const res = await api.get('/lokasi');
@@ -12,7 +14,7 @@ const fetchLokasiList = async () => {
 const SESI_JADWAL = {
   sesi1: {
     id: 'sesi1',
-    ikon: '☀️',
+    ikon: '',
     nama: 'Sesi 1 (Pagi – Sore)',
     rentang: '08:00 – 15:00 WIB',
     minMulai: '08:00',
@@ -22,7 +24,7 @@ const SESI_JADWAL = {
   },
   sesi2: {
     id: 'sesi2',
-    ikon: '🌙',
+    ikon: '',
     nama: 'Sesi 2 (Sore – Malam)',
     rentang: '15:00 – 20:00 WIB',
     minMulai: '15:00',
@@ -232,8 +234,9 @@ const Ajukan = () => {
   if (hasilSukses) {
     const isApproved = hasilSukses.reservasi?.status === 'disetujui';
     return (
-      <div className="max-w-lg mx-auto mt-14 p-8 bg-white rounded-2xl shadow-sm border border-slate-200 text-center">
-        <div className="text-5xl mb-4">{isApproved ? '⚡' : '🏛️'}</div>
+      <PageWrapper>
+      <div className="max-w-lg mx-auto mt-14 p-8 bg-white/90 backdrop-blur-md rounded-2xl shadow-sm border border-white/80 text-center">
+        <div className="text-5xl mb-4">{isApproved ? '' : ''}</div>
         <h2 className="text-2xl font-bold text-slate-800 mb-2">
           {isApproved ? 'Ruangan Berhasil Dipesan!' : 'Pengajuan Gedung Terkirim!'}
         </h2>
@@ -262,6 +265,7 @@ const Ajukan = () => {
           </button>
         </div>
       </div>
+      </PageWrapper>
     );
   }
 
@@ -276,63 +280,58 @@ const Ajukan = () => {
 
       {/* Tab Kategori */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-1.5 bg-slate-200/70 rounded-2xl">
-        <button
+        <motion.button
           type="button"
           onClick={() => handlePilihTipe('gedung')}
-          className={`py-3.5 px-4 rounded-xl text-left transition-all flex items-center gap-3.5 ${
+          whileHover={{ scale: 1.02 }}
+          whileTap={{ scale: 0.97 }}
+          transition={{ type: 'spring', stiffness: 380, damping: 22 }}
+          className={`py-3.5 px-4 rounded-xl text-left transition-all ${
             tipePeminjaman === 'gedung'
               ? 'bg-white text-slate-900 shadow-sm border border-slate-200'
               : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
           }`}
         >
-          <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-xl ${
-            tipePeminjaman === 'gedung' ? 'bg-purple-100 text-purple-700' : 'bg-slate-200 text-slate-500'
-          }`}>
-            🏛️
-          </div>
           <div>
             <h3 className="font-bold text-sm">Peminjaman Gedung</h3>
-            <p className="text-[11px] text-slate-500">Kapasitas besar, wajib surat PDF, ACC Bu Eci</p>
+            <p className="text-[11px] text-slate-500">Kapasitas besar, wajib surat PDF, ACC Pengelola Reservasi</p>
           </div>
-        </button>
+        </motion.button>
 
-        <button
+        <motion.button
           type="button"
           onClick={() => handlePilihTipe('ruangan')}
-          className={`py-3.5 px-4 rounded-xl text-left transition-all flex items-center gap-3.5 ${
+          whileHover={{ scale: 1.02 }}
+          whileTap={{ scale: 0.97 }}
+          transition={{ type: 'spring', stiffness: 380, damping: 22 }}
+          className={`py-3.5 px-4 rounded-xl text-left transition-all ${
             tipePeminjaman === 'ruangan'
               ? 'bg-white text-slate-900 shadow-sm border border-slate-200'
               : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/60'
           }`}
         >
-          <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-xl ${
-            tipePeminjaman === 'ruangan' ? 'bg-blue-100 text-blue-700' : 'bg-slate-200 text-slate-500'
-          }`}>
-            ⚡
-          </div>
           <div>
             <h3 className="font-bold text-sm">Peminjaman Ruangan</h3>
             <p className="text-[11px] text-slate-500">Kelas / Lab / Seminar, tanpa surat, instan ACC</p>
           </div>
-        </button>
+        </motion.button>
       </div>
 
       {errorMsg && (
         <div className="p-4 bg-rose-50 border border-rose-200 rounded-xl text-rose-800 text-xs font-medium space-y-1">
           <div className="flex items-center gap-2">
-            <span>⚠️</span>
             <span className="font-bold">{errorMsg}</span>
           </div>
           {errorMsg.toLowerCase().includes('akademik') && (
             <p className="text-[11px] text-rose-700 pl-6">
-              💡 Ruangan ini terpakai jadwal kuliah aktif. Silakan cek slot yang kosong di kalender atau pilih ruangan lain.
+              Ruangan ini terpakai jadwal kuliah aktif. Silakan cek slot yang kosong di kalender atau pilih ruangan lain.
             </p>
           )}
         </div>
       )}
 
       {/* Form Card */}
-      <div className="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6 sm:p-8 space-y-6">
+      <div className="bg-white/90 backdrop-blur-md rounded-2xl shadow-sm border border-white/80 p-6 sm:p-8 space-y-6">
         <form onSubmit={handleSubmit} className="space-y-5">
           {/* 1. Pilih Lokasi */}
           <div>
@@ -362,7 +361,7 @@ const Ajukan = () => {
           <div className="p-4 bg-slate-50/80 rounded-2xl border border-slate-200/80 space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                <span>📅</span> Tanggal Kegiatan <span className="text-rose-500">*</span>
+Tanggal Kegiatan <span className="text-rose-500">*</span>
               </label>
               <input
                 type="date"
@@ -374,26 +373,37 @@ const Ajukan = () => {
               />
             </div>
 
-            {/* 7-Day Date Strip */}
+            {/* 7-Day Date Strip — smooth liquid selection */}
             <div className="grid grid-cols-7 gap-1.5">
               {dateStrip.map((dStr) => {
                 const aktif = dStr === tanggal;
                 return (
-                  <button
+                  <motion.button
                     key={dStr}
                     type="button"
                     onClick={() => setTanggal(dStr)}
-                    className={`py-2 px-1 rounded-xl text-center transition border ${
+                    whileHover={{ scale: 1.05, y: -2 }}
+                    whileTap={{ scale: 0.93 }}
+                    transition={{ type: 'spring', stiffness: 380, damping: 22 }}
+                    className={`relative py-2 px-1 rounded-xl text-center border overflow-hidden ${
                       aktif
-                        ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
+                        ? 'text-white border-blue-600 shadow-md shadow-blue-500/20'
                         : 'bg-white text-slate-700 border-slate-200 hover:border-blue-300 hover:bg-blue-50/40'
                     }`}
                   >
-                    <span className={`block text-[10px] font-medium ${aktif ? 'text-blue-100' : 'text-slate-400'}`}>
+                    {aktif && (
+                      <motion.span
+                        layoutId="ajukan-date-blob"
+                        className="absolute inset-0 bg-gradient-to-br from-blue-500 to-blue-700 rounded-xl"
+                        initial={false}
+                        transition={{ type: 'spring', stiffness: 320, damping: 26 }}
+                      />
+                    )}
+                    <span className={`relative z-10 block text-[10px] font-medium ${aktif ? 'text-blue-100' : 'text-slate-400'}`}>
                       {getHariShort(dStr)}
                     </span>
-                    <span className="block text-sm font-extrabold mt-0.5">{dStr.slice(8, 10)}</span>
-                  </button>
+                    <span className="relative z-10 block text-sm font-extrabold mt-0.5">{dStr.slice(8, 10)}</span>
+                  </motion.button>
                 );
               })}
             </div>
@@ -408,12 +418,12 @@ const Ajukan = () => {
                     : 'bg-amber-50 border-amber-200 text-amber-900'
               }`}>
                 {loadingJadwal ? (
-                  <span>⏳ Memeriksa jadwal terisi di kalender...</span>
+                  <span>Memeriksa jadwal terisi di kalender...</span>
                 ) : jadwalHariIni.length === 0 ? (
-                  <span className="font-semibold">🟢 Kosong seharian — belum ada jadwal terisi pada tanggal ini.</span>
+                  <span className="font-semibold">Kosong seharian — belum ada jadwal terisi pada tanggal ini.</span>
                 ) : (
                   <div className="space-y-1">
-                    <p className="font-bold">🔴 Jadwal Terisi pada Tanggal Ini (hindari jam berikut):</p>
+                    <p className="font-bold">Jadwal Terisi pada Tanggal Ini (hindari jam berikut):</p>
                     <div className="flex flex-wrap gap-1.5">
                       {jadwalHariIni.map((ev, idx) => {
                         const s = new Date(ev.start).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
@@ -436,7 +446,7 @@ const Ajukan = () => {
             <div className="p-4 bg-slate-50/80 rounded-2xl border border-slate-200/80 space-y-3">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
                 <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                  <span>⏰</span> Pilih Sesi Peminjaman Gedung <span className="text-rose-500">*</span>
+Pilih Sesi Peminjaman Gedung <span className="text-rose-500">*</span>
                 </span>
                 <span className="text-[11px] text-slate-500 font-medium">
                   Batas Wajib: 08:00–15:00 (Sesi 1) • 15:00–20:00 (Sesi 2)
@@ -447,24 +457,27 @@ const Ajukan = () => {
                 {Object.values(SESI_JADWAL).map((s) => {
                   const selected = sesiAktif === s.id;
                   return (
-                    <button
+                    <motion.button
                       key={s.id}
                       type="button"
                       onClick={() => handlePilihSesi(s.id)}
-                      className={`p-3.5 rounded-xl border text-left transition flex items-center gap-3 ${
+                      whileHover={{ scale: 1.03, y: -1 }}
+                      whileTap={{ scale: 0.96 }}
+                      transition={{ type: 'spring', stiffness: 360, damping: 22 }}
+                      className={`p-3.5 rounded-xl border text-left flex items-center gap-3 ${
                         selected
-                          ? 'bg-purple-600 text-white border-purple-600 shadow-sm'
-                          : 'bg-white text-slate-700 border-slate-200 hover:border-purple-300'
+                          ? 'bg-gradient-to-br from-blue-500 to-blue-700 text-white border-blue-600 shadow-md shadow-blue-500/25'
+                          : 'bg-white text-slate-700 border-slate-200 hover:border-blue-300 hover:bg-blue-50/30'
                       }`}
                     >
                       <span className="text-2xl">{s.ikon}</span>
                       <div>
                         <p className="text-xs font-bold">{s.nama}</p>
-                        <p className={`text-[11px] font-semibold mt-0.5 ${selected ? 'text-purple-100' : 'text-slate-500'}`}>
+                        <p className={`text-[11px] font-semibold mt-0.5 ${selected ? 'text-blue-100' : 'text-slate-500'}`}>
                           {s.rentang}
                         </p>
                       </div>
-                    </button>
+                    </motion.button>
                   );
                 })}
               </div>
@@ -473,7 +486,7 @@ const Ajukan = () => {
             <div className="p-4 bg-slate-50/80 rounded-2xl border border-slate-200/80 space-y-3">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
                 <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                  <span>⏰</span> Waktu Peminjaman Ruangan (Bebas) <span className="text-rose-500">*</span>
+Waktu Peminjaman Ruangan (Bebas) <span className="text-rose-500">*</span>
                 </span>
                 <span className="text-[11px] text-slate-500 font-medium">
                   Atur jam mulai &amp; selesai sesuai kebutuhan
@@ -541,29 +554,29 @@ const Ajukan = () => {
 
           {/* Lampiran Surat PDF / Scan Kamera -> PDF (HANYA MUNCUL DI TAB GEDUNG) */}
           {tipePeminjaman === 'gedung' ? (
-            <div className="p-4 bg-purple-50/50 border border-purple-200 rounded-2xl space-y-3">
+            <div className="p-4 bg-blue-50/50 border border-blue-200 rounded-2xl space-y-3">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <label className="block text-xs font-bold text-purple-950">
+                <label className="block text-xs font-bold text-blue-950">
                   Surat Permohonan Resmi (Format PDF, Maks. 5 MB) <span className="text-rose-500">*</span>
                 </label>
-                <div className="inline-flex flex-wrap bg-purple-100/80 p-0.5 rounded-lg text-[11px] font-semibold gap-0.5">
+                <div className="inline-flex flex-wrap bg-blue-100/80 p-0.5 rounded-lg text-[11px] font-semibold gap-0.5">
                   <button
                     type="button"
                     onClick={() => setModeSurat('pdf')}
                     className={`px-2.5 py-1 rounded-md transition ${
-                      modeSurat === 'pdf' ? 'bg-white text-purple-900 shadow-xs' : 'text-purple-700'
+                      modeSurat === 'pdf' ? 'bg-white text-blue-900 shadow-xs' : 'text-blue-700'
                     }`}
                   >
-                    📄 Unggah PDF
+                    Unggah PDF
                   </button>
                   <button
                     type="button"
                     onClick={() => setModeSurat('scan')}
                     className={`px-2.5 py-1 rounded-md transition ${
-                      modeSurat === 'scan' ? 'bg-white text-purple-900 shadow-xs' : 'text-purple-700'
+                      modeSurat === 'scan' ? 'bg-white text-blue-900 shadow-xs' : 'text-blue-700'
                     }`}
                   >
-                    📸 Scan Surat → PDF
+                    Scan Surat → PDF
                   </button>
                 </div>
               </div>
@@ -577,14 +590,14 @@ const Ajukan = () => {
                       setFileSurat(e.target.files[0] || null);
                       setCamPreviewUrl('');
                     }}
-                    className="block w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-purple-100 file:text-purple-700 hover:file:bg-purple-200"
+                    className="block w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-purple-100 file:text-blue-700 hover:file:bg-purple-200"
                   />
-                  <p className="text-[11px] text-purple-700">Surat akan diperiksa oleh Bu Eci sebelum persetujuan diterbitkan.</p>
+                  <p className="text-[11px] text-blue-700">Surat akan diperiksa oleh Pengelola sebelum persetujuan diterbitkan.</p>
                 </div>
               ) : (
                 <div className="space-y-3">
-                  <p className="text-[11px] text-purple-800 bg-purple-100/70 px-3 py-2 rounded-xl border border-purple-200">
-                    📸 <strong>Smart Document Scanner:</strong> Arahkan kamera ke kertas surat atau pilih dari galeri. Border kertas terdeteksi otomatis, tepi dipotong presisi, warna dibersihkan agar rapi, lalu digenerate ke PDF A4 <strong>persis 100% sesuai surat asli</strong> (kop, tanda tangan &amp; stempel tetap utuh).
+                  <p className="text-[11px] text-blue-800 bg-blue-100/70 px-3 py-2 rounded-xl border border-blue-200">
+                    <strong>Smart Document Scanner:</strong> Arahkan kamera ke kertas surat atau pilih dari galeri. Border kertas terdeteksi otomatis, tepi dipotong presisi, warna dibersihkan agar rapi, lalu digenerate ke PDF A4 <strong>persis 100% sesuai surat asli</strong> (kop, tanda tangan &amp; stempel tetap utuh).
                   </p>
 
                   <button
@@ -592,7 +605,6 @@ const Ajukan = () => {
                     onClick={() => setCamScannerOpen(true)}
                     className="w-full sm:w-auto px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-sm transition flex items-center justify-center gap-2"
                   >
-                    <span>📸</span>
                     <span>{camPreviewUrl ? 'Scan Ulang / Tambah Halaman' : 'Buka Scanner Surat'}</span>
                   </button>
 
@@ -600,14 +612,14 @@ const Ajukan = () => {
                     <div className="bg-white border border-emerald-200 rounded-xl p-3 space-y-2">
                       <div className="flex items-center justify-between text-xs">
                         <span className="font-bold text-emerald-700">
-                          ✅ PDF Hasil Scan Siap ({camPageCount} Hal • {(fileSurat.size / 1024).toFixed(1)} KB)
+                           PDF Hasil Scan Siap ({camPageCount} Hal • {(fileSurat.size / 1024).toFixed(1)} KB)
                         </span>
                         <button
                           type="button"
                           onClick={unduhHasilScanPdf}
                           className="px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-lg text-[11px] font-semibold transition"
                         >
-                          ⬇️ Unduh PDF
+                           Unduh PDF
                         </button>
                       </div>
                       <img
@@ -622,7 +634,6 @@ const Ajukan = () => {
             </div>
           ) : (
             <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/60 text-[11px] text-slate-500 flex items-center gap-2">
-              <span>ℹ️</span>
               <span>Peminjaman ruangan tidak mewajibkan surat izin dinas. Form langsung siap diproses.</span>
             </div>
           )}
@@ -632,7 +643,7 @@ const Ajukan = () => {
             disabled={loading || !lokasiId}
             className={`w-full py-3 rounded-xl transition shadow-sm text-sm font-semibold text-white ${
               tipePeminjaman === 'gedung'
-                ? 'bg-purple-600 hover:bg-purple-700 disabled:bg-purple-300'
+                ? 'bg-blue-600 hover:bg-blue-700 disabled:bg-purple-300'
                 : 'bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300'
             }`}
           >

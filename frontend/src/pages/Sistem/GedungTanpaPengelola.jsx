@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import api from '../../api/klien.js';
+import PageWrapper from '../../components/PageWrapper.jsx';
 
 export default function GedungTanpaPengelola() {
   const { data: listGedung = [], isLoading, refetch } = useQuery({
@@ -13,6 +14,7 @@ export default function GedungTanpaPengelola() {
   });
 
   return (
+    <PageWrapper>
     <div className="max-w-4xl mx-auto p-6 space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -35,12 +37,11 @@ export default function GedungTanpaPengelola() {
         kegiatan, maupun dokumen surat permohonan.
       </div>
 
-      <div className="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6 space-y-4">
+      <div className="bg-white/90 backdrop-blur-md rounded-2xl shadow-sm border border-slate-200/80 p-6 space-y-4">
         {isLoading ? (
           <div className="py-16 text-center text-xs text-slate-400">Memuat data gedung...</div>
         ) : listGedung.length === 0 ? (
           <div className="py-16 text-center text-slate-500">
-            <p className="text-3xl mb-2">🎉</p>
             <p className="text-sm font-semibold text-slate-800">Semua Gedung Sudah Memiliki Pengelola</p>
             <p className="text-xs text-slate-400 mt-1">Tidak ada gedung yang terbengkalai tanpa penugasan resmi.</p>
           </div>
@@ -98,5 +99,6 @@ export default function GedungTanpaPengelola() {
         )}
       </div>
     </div>
+    </PageWrapper>
   );
 }

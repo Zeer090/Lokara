@@ -1,8 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../../api/klien.js';
+import PageWrapper from '../../components/PageWrapper.jsx';
+import { useToast } from '../../components/Toast.jsx';
 
 export default function Pengaturan() {
+  const { toast } = useToast();
   const qc = useQueryClient();
   const [waAdminNomor, setWaAdminNomor] = useState('');
   const [pesanSukses, setPesanSukses] = useState('');
@@ -34,7 +37,7 @@ export default function Pengaturan() {
       setPesanSukses('Pengaturan sistem berhasil disimpan.');
     },
     onError: (err) => {
-      alert(err.response?.data?.galat || 'Gagal menyimpan pengaturan.');
+      toast.error(err.response?.data?.galat || 'Gagal menyimpan pengaturan.');
     },
   });
 
@@ -46,6 +49,7 @@ export default function Pengaturan() {
   };
 
   return (
+    <PageWrapper>
     <div className="max-w-3xl mx-auto p-6 space-y-6">
       <div>
         <h1 className="text-3xl font-bold text-slate-900 mb-1">Pengaturan Sistem</h1>
@@ -56,14 +60,14 @@ export default function Pengaturan() {
 
       {pesanSukses && (
         <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-2xl text-xs text-emerald-800 flex items-center justify-between">
-          <span>✅ {pesanSukses}</span>
+          <span> {pesanSukses}</span>
           <button onClick={() => setPesanSukses('')} className="font-bold">×</button>
         </div>
       )}
 
-      <form onSubmit={handleSimpan} className="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6 space-y-4">
+      <form onSubmit={handleSimpan} className="bg-white/90 backdrop-blur-md rounded-2xl shadow-sm border border-slate-200/80 p-6 space-y-4">
         <h2 className="font-bold text-slate-800 text-sm border-b border-slate-100 pb-3">
-          Kontak WhatsApp Admin / Pengelola (Bu Eci)
+          Kontak WhatsApp Admin / Pengelola (Pengelola Reservasi)
         </h2>
 
         <div className="text-xs space-y-1">
@@ -76,7 +80,7 @@ export default function Pengaturan() {
             className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:ring-1 focus:ring-blue-500 font-mono"
           />
           <p className="text-[11px] text-slate-400 mt-1">
-            Nomor ini menjadi tujuan tombol <strong>"Chat Bu Eci via WhatsApp"</strong> di halaman negosiasi penggusuran,
+            Nomor ini menjadi tujuan tombol <strong>"Chat Pengelola via WhatsApp"</strong> di halaman negosiasi penggusuran,
             detail reservasi, dan daftar belum diputuskan pengelola.
           </p>
         </div>
@@ -92,5 +96,6 @@ export default function Pengaturan() {
         </div>
       </form>
     </div>
+    </PageWrapper>
   );
 }

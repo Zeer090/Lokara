@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../../api/klien.js';
+import PageWrapper from '../../components/PageWrapper.jsx';
+import { useToast } from '../../components/Toast.jsx';
 
 const STATUS_BADGE = {
   baru:     { label: 'Baru',     cls: 'bg-rose-100 text-rose-700 border-rose-200' },
@@ -10,6 +12,7 @@ const STATUS_BADGE = {
 };
 
 export default function LaporanFasilitasPage({ mode = 'sistem' }) {
+  const { toast } = useToast();
   const qc = useQueryClient();
   const endpointBase = mode === 'pengelola' ? '/pengelola/laporan-fasilitas' : '/sistem/laporan-fasilitas';
 
@@ -42,7 +45,7 @@ export default function LaporanFasilitasPage({ mode = 'sistem' }) {
       setSelectedLaporan(null);
     },
     onError: (err) => {
-      alert(err.response?.data?.galat || 'Gagal memperbarui status laporan.');
+      toast.error(err.response?.data?.galat || 'Gagal memperbarui status laporan.');
     },
   });
 
@@ -55,6 +58,7 @@ export default function LaporanFasilitasPage({ mode = 'sistem' }) {
   const countByStatus = (st) => laporanList.filter((l) => l.status === st).length;
 
   return (
+    <PageWrapper>
     <div className="max-w-6xl mx-auto p-6 space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -101,8 +105,7 @@ export default function LaporanFasilitasPage({ mode = 'sistem' }) {
       {isLoading ? (
         <div className="py-16 text-center text-sm text-slate-500">Memuat laporan fasilitas...</div>
       ) : laporanList.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center text-slate-400">
-          <p className="text-3xl mb-2">🛠️</p>
+        <div className="bg-white/90 backdrop-blur-md rounded-2xl border border-slate-200 p-12 text-center text-slate-400">
           <p className="text-sm font-semibold text-slate-700">Belum ada laporan fasilitas</p>
           <p className="text-xs mt-1">Laporan mahasiswa dari chatbot Asisten Informasi akan muncul di sini.</p>
         </div>
@@ -115,7 +118,7 @@ export default function LaporanFasilitasPage({ mode = 'sistem' }) {
             return (
               <div
                 key={lap.id}
-                className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 flex flex-col md:flex-row gap-4 justify-between"
+                className="bg-white/90 backdrop-blur-md rounded-2xl border border-slate-200/80 shadow-sm p-5 flex flex-col md:flex-row gap-4 justify-between"
               >
                 <div className="flex gap-4 flex-1">
                   {/* Thumbnail Foto Kamera */}
@@ -130,7 +133,6 @@ export default function LaporanFasilitasPage({ mode = 'sistem' }) {
                     </button>
                   ) : (
                     <div className="w-24 h-24 rounded-xl bg-slate-100 border border-slate-200 flex-shrink-0 flex flex-col items-center justify-center text-slate-400 text-[10px]">
-                      <span className="text-xl mb-0.5">📷</span>
                       <span>Tanpa foto</span>
                     </div>
                   )}
@@ -142,10 +144,10 @@ export default function LaporanFasilitasPage({ mode = 'sistem' }) {
                         {st.label}
                       </span>
                       <span className="text-xs font-bold text-slate-800">
-                        📍 {lap.lokasi?.nama || 'Lokasi belum spesifik'}
+                        {lap.lokasi?.nama || 'Lokasi belum spesifik'}
                       </span>
                       <span className="text-[11px] text-slate-400">
-                        • {lap.pelapor ? `👤 ${lap.pelapor.nama}` : '👤 Anonim / Tamu'}
+                        • {lap.pelapor ? `${lap.pelapor.nama}` : 'Anonim / Tamu'}
                       </span>
                     </div>
 
@@ -155,7 +157,7 @@ export default function LaporanFasilitasPage({ mode = 'sistem' }) {
                     {aiItems.length > 0 && (
                       <div className="flex flex-wrap items-center gap-1.5 pt-1">
                         <span className="text-[10px] font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded">
-                          🤖 AI Terintegrasi ke Lokasi:
+                          AI Terintegrasi ke Lokasi:
                         </span>
                         {aiItems.map((it, idx) => (
                           <span
@@ -170,7 +172,7 @@ export default function LaporanFasilitasPage({ mode = 'sistem' }) {
 
                     {lap.catatan_penanganan && (
                       <p className="text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1 mt-1">
-                        💬 <strong>Catatan Penanganan:</strong> {lap.catatan_penanganan}
+                        <strong>Catatan Penanganan:</strong> {lap.catatan_penanganan}
                       </p>
                     )}
                   </div>
@@ -200,7 +202,7 @@ export default function LaporanFasilitasPage({ mode = 'sistem' }) {
       {/* Modal Update Status */}
       {selectedLaporan && (
         <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md p-6 space-y-4">
+          <div className="bg-white/90 backdrop-blur-md rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md p-6 space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="text-sm font-bold text-slate-900">Tindak Lanjuti Laporan</h3>
               <button onClick={() => setSelectedLaporan(null)} className="text-slate-400 hover:text-slate-700 font-bold">
@@ -279,5 +281,6 @@ export default function LaporanFasilitasPage({ mode = 'sistem' }) {
         </div>
       )}
     </div>
+    </PageWrapper>
   );
 }

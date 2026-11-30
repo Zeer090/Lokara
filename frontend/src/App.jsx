@@ -1,5 +1,6 @@
 import React from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { AnimatePresence, motion } from 'motion/react';
 import Layout from './components/Layout.jsx';
 
 // Public Pages
@@ -46,10 +47,35 @@ import JadwalKuliah from './pages/Akademik/JadwalKuliah.jsx';
 // Auth Guard
 import ProtectedRoute from './auth/ProtectedRoute.jsx';
 
+const slideVariants = {
+  enter: {
+    opacity: 0,
+  },
+  center: {
+    opacity: 1,
+  },
+  exit: {
+    opacity: 0,
+  },
+};
+
 const App = () => {
+  const location = useLocation();
+  const routeKey = location.pathname + location.search;
+
   return (
     <Layout>
-      <Routes>
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={routeKey}
+          variants={slideVariants}
+          initial="enter"
+          animate="center"
+          exit="exit"
+          transition={{ duration: 0.16, ease: 'easeOut' }}
+          className="w-full"
+        >
+          <Routes location={location}>
         {/* Public Routes */}
         <Route path="/" element={<Beranda />} />
         <Route path="/jadwal" element={<Jadwal />} />
@@ -60,7 +86,7 @@ const App = () => {
         <Route path="/register" element={<Daftar />} />
         <Route path="/perlu-pemetaan" element={<PerluPemetaan />} />
 
-        {/* 👤 Role: Pengguna (/app/...) */}
+        {/* Role: Pengguna (/app/...) */}
         <Route element={<ProtectedRoute allowedRoles={['pengguna']} />}>
           <Route path="/app" element={<UserDashboard />} />
           <Route path="/app/dashboard" element={<Navigate to="/app" replace />} />
@@ -71,7 +97,7 @@ const App = () => {
           <Route path="/app/notifikasi" element={<Notifikasi />} />
         </Route>
 
-        {/* 🏛️ Role: Pengelola Gedung (/pengelola/...) */}
+        {/* Role: Pengelola Gedung (/pengelola/...) */}
         <Route element={<ProtectedRoute allowedRoles={['pengelola_gedung']} />}>
           <Route path="/pengelola" element={<PengelolaDashboard />} />
           <Route path="/pengelola/pengajuan" element={<PengajuanList />} />
@@ -84,7 +110,7 @@ const App = () => {
           <Route path="/pengelola/laporan-fasilitas" element={<LaporanFasilitasPage mode="pengelola" />} />
         </Route>
 
-        {/* ⚙️ Role: Pengelola Sistem (/sistem/...) */}
+        {/* Role: Pengelola Sistem (/sistem/...) */}
         <Route element={<ProtectedRoute allowedRoles={['pengelola_sistem']} />}>
           <Route path="/sistem" element={<SistemDashboard />} />
           <Route path="/sistem/pengguna" element={<Pengguna />} />
@@ -97,7 +123,7 @@ const App = () => {
           <Route path="/sistem/laporan-fasilitas" element={<LaporanFasilitasPage mode="sistem" />} />
         </Route>
 
-        {/* 📚 Role: Bagian Akademik BAAK (/akademik/...) */}
+        {/* Role: Bagian Akademik BAAK (/akademik/...) */}
         <Route element={<ProtectedRoute allowedRoles={['akademik']} />}>
           <Route path="/akademik" element={<AkademikDashboard />} />
           <Route path="/akademik/upload" element={<UploadJadwal />} />
@@ -107,6 +133,8 @@ const App = () => {
         {/* Fallback */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+        </motion.div>
+      </AnimatePresence>
     </Layout>
   );
 };

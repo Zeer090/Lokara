@@ -2,6 +2,7 @@ import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import api from '../../api/klien.js';
 import { formatFasilitas } from '../../utils/format.js';
+import PageWrapper from '../../components/PageWrapper.jsx';
 
 export default function LaporanSistem() {
   const { data: ringkasan = {}, isLoading: loadingRingkasan } = useQuery({
@@ -26,6 +27,7 @@ export default function LaporanSistem() {
   const statusCounts = ringkasan.status_reservasi || ringkasan.status || {};
 
   return (
+    <PageWrapper>
     <div className="max-w-5xl mx-auto p-6 space-y-6">
       <div>
         <h1 className="text-3xl font-bold text-slate-900 mb-1">Laporan Sistem &amp; Utilisasi Fasilitas</h1>
@@ -35,7 +37,6 @@ export default function LaporanSistem() {
       </div>
 
       <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-4 text-xs text-slate-600 flex items-center gap-2">
-        <span className="text-base">🔒</span>
         <span>
           <strong>Kepatuhan Privasi:</strong> Laporan sistem diagregasi dalam bentuk angka statistik ketersediaan dan utilisasi
           fasilitas guna perencanaan alokasi anggaran tanpa mengungkap identitas spesifik pemohon.
@@ -48,19 +49,19 @@ export default function LaporanSistem() {
         <>
           {/* Ringkasan Angka */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 text-center">
+            <div className="bg-white/90 backdrop-blur-md rounded-2xl border border-slate-200/80 shadow-sm p-5 text-center">
               <p className="text-3xl font-extrabold text-slate-800 mb-1">{totalGedung}</p>
               <p className="text-xs font-semibold text-slate-500">Total Gedung Kampus</p>
             </div>
-            <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 text-center">
+            <div className="bg-white/90 backdrop-blur-md rounded-2xl border border-slate-200/80 shadow-sm p-5 text-center">
               <p className="text-3xl font-extrabold text-blue-600 mb-1">{totalRuangan}</p>
               <p className="text-xs font-semibold text-slate-500">Total Ruangan / Lab</p>
             </div>
-            <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 text-center">
+            <div className="bg-white/90 backdrop-blur-md rounded-2xl border border-slate-200/80 shadow-sm p-5 text-center">
               <p className="text-3xl font-extrabold text-indigo-600 mb-1">{totalReservasi}</p>
               <p className="text-xs font-semibold text-slate-500">Total Permohonan Masuk</p>
             </div>
-            <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 text-center">
+            <div className="bg-white/90 backdrop-blur-md rounded-2xl border border-slate-200/80 shadow-sm p-5 text-center">
               <p className="text-3xl font-extrabold text-emerald-600 mb-1">
                 {statusCounts.disetujui ?? ringkasan.total_disetujui ?? 0}
               </p>
@@ -69,7 +70,7 @@ export default function LaporanSistem() {
           </div>
 
           {/* Tabel Kapasitas Lokasi Kampus */}
-          <div className="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6 space-y-4">
+          <div className="bg-white/90 backdrop-blur-md rounded-2xl shadow-sm border border-slate-200/80 p-6 space-y-4">
             <h2 className="text-sm font-bold text-slate-800 pb-2 border-b border-slate-100">
               Daftar Fasilitas &amp; Daya Tampung Kampus
             </h2>
@@ -91,7 +92,7 @@ export default function LaporanSistem() {
                       <td className="py-3 px-4">
                         <span
                           className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-                            l.jenis === 'gedung' ? 'bg-purple-100 text-purple-800' : 'bg-blue-100 text-blue-800'
+                            l.jenis === 'gedung' ? 'bg-blue-100 text-blue-800' : 'bg-blue-100 text-blue-800'
                           }`}
                         >
                           {l.jenis}
@@ -117,5 +118,6 @@ export default function LaporanSistem() {
         </>
       )}
     </div>
+    </PageWrapper>
   );
 }

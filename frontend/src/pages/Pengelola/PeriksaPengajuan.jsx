@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import api from '../../api/klien.js';
+import PageWrapper from '../../components/PageWrapper.jsx';
 
 const fetchDetailPengajuan = async (id) => {
   const res = await api.get(`/pengelola/reservasi/${id}`);
@@ -96,10 +97,12 @@ const PeriksaPengajuan = () => {
 
   if (isLoading) {
     return (
+      <PageWrapper>
       <div className="py-24 text-center">
         <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-blue-600 border-t-transparent mb-3"></div>
         <p className="text-xs text-slate-500">Memuat berkas permohonan #{id}...</p>
       </div>
+      </PageWrapper>
     );
   }
 
@@ -118,8 +121,8 @@ const PeriksaPengajuan = () => {
 
   if (suksesMsg) {
     return (
-      <div className="max-w-lg mx-auto mt-16 p-8 bg-white rounded-2xl shadow-sm border border-slate-200 text-center">
-        <div className="text-5xl mb-4">{aksi === 'setuju' ? '✅' : '❌'}</div>
+      <div className="max-w-lg mx-auto mt-16 p-8 bg-white/90 backdrop-blur-md rounded-2xl shadow-sm border border-slate-200 text-center">
+        <div className="text-5xl mb-4">{aksi === 'setuju' ? '' : ''}</div>
         <h2 className="text-2xl font-bold text-slate-800 mb-2">Keputusan Berhasil Disimpan</h2>
         <p className="text-sm text-slate-600 mb-6">{suksesMsg}</p>
         <Link
@@ -160,12 +163,12 @@ const PeriksaPengajuan = () => {
 
       {errorMsg && (
         <div className="p-4 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-xs font-medium">
-          ⚠️ {errorMsg}
+          {errorMsg}
         </div>
       )}
 
       {/* Rincian Permohonan */}
-      <div className="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6 space-y-4">
+      <div className="bg-white/90 backdrop-blur-md rounded-2xl shadow-sm border border-slate-200/80 p-6 space-y-4">
         <h2 className="text-sm font-bold text-slate-800 uppercase tracking-wide border-b border-slate-100 pb-2">
           Rincian Permohonan Peminjaman
         </h2>
@@ -182,7 +185,7 @@ const PeriksaPengajuan = () => {
           </div>
           <div>
             <span className="text-slate-400 block mb-0.5">Lokasi yang Diajukan:</span>
-            <p className="font-semibold text-blue-700 text-sm">🏛️ {gedung.nama || '-'}</p>
+            <p className="font-semibold text-blue-700 text-sm">{gedung.nama || '-'}</p>
             <p className="text-slate-500">Kapasitas: {gedung.kapasitas} orang</p>
           </div>
           <div>
@@ -194,7 +197,7 @@ const PeriksaPengajuan = () => {
           <div className="sm:col-span-2">
             <span className="text-slate-400 block mb-0.5">Waktu &amp; Tanggal Acara:</span>
             <p className="font-semibold text-slate-800 bg-slate-50 p-2.5 rounded-lg border border-slate-200/60 font-mono text-xs">
-              📅 {reservasi.mulai} <span className="text-slate-400 font-normal">sampai</span> {reservasi.selesai}
+              {reservasi.mulai} <span className="text-slate-400 font-normal">sampai</span> {reservasi.selesai}
             </p>
           </div>
           <div className="sm:col-span-2">
@@ -207,11 +210,10 @@ const PeriksaPengajuan = () => {
       </div>
 
       {/* Dokumen Surat PDF Card */}
-      <div className="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-white/90 backdrop-blur-md rounded-2xl shadow-sm border border-slate-200/80 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center text-2xl font-bold shadow-sm">
-            📄
-          </div>
+                      </div>
           <div>
             <h3 className="text-xs sm:text-sm font-bold text-slate-800">
               {surat?.nama_asli ? `Berkas Surat: ${surat.nama_asli}` : 'Berkas Surat Permohonan Resmi (PDF)'}
@@ -232,12 +234,11 @@ const PeriksaPengajuan = () => {
             >
               {loadingSurat ? (
                 <>
-                  <span className="animate-spin">⏳</span>
+                  <span className="animate-spin"></span>
                   <span>Mengambil Dokumen...</span>
                 </>
               ) : (
                 <>
-                  <span>👁️</span>
                   <span>{pdfUrl ? 'Muat Ulang Surat' : 'Buka & Periksa Surat'}</span>
                 </>
               )}
@@ -250,10 +251,9 @@ const PeriksaPengajuan = () => {
 
       {/* Pratinjau Surat PDF Interaktif (Inline Viewer) */}
       {pdfUrl && (
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 space-y-3">
+        <div className="bg-white/90 backdrop-blur-md rounded-2xl shadow-sm border border-slate-200/80 p-5 space-y-3">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <div className="flex items-center gap-2">
-              <span className="text-lg">📄</span>
               <h3 className="text-xs sm:text-sm font-bold text-slate-800">
                 Pratinjau Surat: {surat?.nama_asli || 'surat_permohonan.pdf'}
               </h3>
@@ -265,14 +265,13 @@ const PeriksaPengajuan = () => {
                 rel="noreferrer"
                 className="px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-lg text-xs font-semibold transition"
               >
-                Buka di Tab Baru ↗
-              </a>
+                Buka di Tab Baru               </a>
               <button
                 type="button"
                 onClick={() => setPdfUrl(null)}
                 className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg text-xs font-semibold transition"
               >
-                Tutup Pratinjau ✕
+                Tutup Pratinjau 
               </button>
             </div>
           </div>
@@ -289,7 +288,7 @@ const PeriksaPengajuan = () => {
 
       {/* Tombol Tindakan Keputusan Pengelola (Hanya jika status 'menunggu') */}
       {isMenunggu ? (
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6 space-y-4">
+        <div className="bg-white/90 backdrop-blur-md rounded-2xl shadow-sm border border-slate-200/80 p-6 space-y-4">
           <h2 className="text-xs font-bold text-slate-800 uppercase tracking-wide">
             Tindakan Keputusan Pengelola Gedung
           </h2>
@@ -303,7 +302,7 @@ const PeriksaPengajuan = () => {
                   : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200'
               }`}
             >
-              <span>✅</span> Setujui Permohonan (Terbitkan Memo)
+Setujui Permohonan (Terbitkan Memo)
             </button>
             <button
               onClick={() => { setAksi('tolak'); setErrorMsg(''); }}
@@ -313,7 +312,7 @@ const PeriksaPengajuan = () => {
                   : 'bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200'
               }`}
             >
-              <span>❌</span> Tolak Permohonan
+Tolak Permohonan
             </button>
           </div>
 

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import api from '../../api/klien.js';
+import PageWrapper from '../../components/PageWrapper.jsx';
 
 const formatWaktu = (iso) => {
   if (!iso) return '-';
@@ -46,6 +47,7 @@ export default function Log() {
   const currentLogs = tabAktif === 'agent' ? logsAgent : logsDokumen;
 
   return (
+    <PageWrapper>
     <div className="max-w-5xl mx-auto p-6 space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -58,7 +60,7 @@ export default function Log() {
           onClick={() => (tabAktif === 'agent' ? refetchAgent() : refetchDokumen())}
           className="px-3.5 py-2 text-xs font-semibold bg-white border border-slate-200 rounded-xl hover:bg-slate-50 text-slate-700 shadow-sm transition w-fit"
         >
-          🔄 Segarkan Log
+          Segarkan Log
         </button>
       </div>
 
@@ -72,7 +74,7 @@ export default function Log() {
               : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
           }`}
         >
-          🤖 Log Aktivitas Agen AI
+          Log Aktivitas Agen AI
         </button>
         <button
           onClick={() => setTabAktif('dokumen')}
@@ -82,16 +84,15 @@ export default function Log() {
               : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
           }`}
         >
-          📄 Audit Akses Dokumen (Surat &amp; Memo)
+          Audit Akses Dokumen (Surat &amp; Memo)
         </button>
       </div>
 
-      <div className="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6 space-y-4">
+      <div className="bg-white/90 backdrop-blur-md rounded-2xl shadow-sm border border-slate-200/80 p-6 space-y-4">
         {isLoading ? (
           <div className="py-20 text-center text-xs text-slate-400">Memuat log sistem...</div>
         ) : currentLogs.length === 0 ? (
           <div className="py-16 text-center text-slate-400">
-            <p className="text-3xl mb-2">📜</p>
             <p className="text-sm">Belum ada catatan log pada kategori ini.</p>
           </div>
         ) : (
@@ -130,5 +131,6 @@ export default function Log() {
         )}
       </div>
     </div>
+    </PageWrapper>
   );
 }

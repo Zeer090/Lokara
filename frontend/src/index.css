@@ -75,3 +75,18 @@
 .smartspace-calendar .fc-daygrid-day.fc-day-today {
   background-color: #f0fdf4 !important;
 }
+
+@keyframes fcFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.smartspace-calendar .fc-view {
+  animation: fcFadeIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}

@@ -1,13 +1,20 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { NavLink, Link, useNavigate } from 'react-router-dom';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
+import { NavLink, Link, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { motion } from 'motion/react';
 import { useAuth } from '../auth/AuthProvider.jsx';
 import api from '../api/klien.js';
 import { parseTeksRingkas } from '../utils/format.js';
+import GooeyNav from './GooeyNav.jsx';
+import LightBackground from './LightBackground.jsx';
+import ClickSpark from './ClickSpark.jsx';
+import SmoothCursor from './SmoothCursor.jsx';
 
 const Layout = ({ children }) => {
-  const { user, logout, setRole } = useAuth();
+  const { user, logout } = useAuth();
+  const location = useLocation();
   const navigate = useNavigate();
+  const sembunyiHeader = location.pathname === '/';
   const qc = useQueryClient();
   const [showAssistant, setShowAssistant] = useState(false);
   const [chatMessages, setChatMessages] = useState([
@@ -153,160 +160,115 @@ const Layout = ({ children }) => {
         : 'text-gray-600 hover:text-blue-600 hover:bg-blue-50'
     }`;
 
+  // Menu items untuk GooeyNav berdasarkan role
+  const menuItems = useMemo(() => {
+    if (!user) {
+      return [
+        { label: 'Beranda', to: '/' },
+        { label: 'Jadwal Publik', to: '/jadwal' },
+      ];
+    }
+    if (user.role === 'pengguna') {
+      const list = [
+        { label: 'Dashboard', to: '/app' },
+        { label: 'Pinjam Gedung', to: '/app/ajukan?jenis=gedung' },
+        { label: 'Pinjam Ruangan', to: '/app/ajukan?jenis=ruangan' },
+        { label: 'Riwayat Saya', to: '/app/reservasi' },
+      ];
+      if (openKasus) {
+        list.push({ label: `Negosiasi (${userKasusList.length})`, to: `/app/negosiasi/${openKasus.id}` });
+      }
+      list.push({
+        label: unreadNotifCount > 0 ? `Notifikasi (${unreadNotifCount})` : 'Notifikasi',
+        to: '/app/notifikasi',
+      });
+      return list;
+    }
+    if (user.role === 'pengelola_gedung') {
+      return [
+        { label: 'Dashboard', to: '/pengelola' },
+        { label: countMenunggu > 0 ? `Pengajuan (${countMenunggu})` : 'Pengajuan', to: '/pengelola/pengajuan' },
+        { label: 'Atur Jadwal', to: '/pengelola/atur-jadwal' },
+        { label: 'Kasus', to: '/pengelola/kasus' },
+        { label: 'Kerusakan', to: '/pengelola/laporan-fasilitas' },
+        { label: 'Laporan', to: '/pengelola/laporan' },
+      ];
+    }
+    if (user.role === 'pengelola_sistem') {
+      return [
+        { label: 'Dashboard', to: '/sistem' },
+        { label: 'Akun', to: '/sistem/pengguna' },
+        { label: 'Lokasi', to: '/sistem/lokasi' },
+        { label: 'Penugasan', to: '/sistem/penugasan' },
+        { label: 'Pengaturan', to: '/sistem/pengaturan' },
+        { label: 'Log', to: '/sistem/log' },
+        { label: 'Laporan', to: '/sistem/laporan' },
+      ];
+    }
+    if (user.role === 'akademik') {
+      return [
+        { label: 'Dashboard', to: '/akademik' },
+        { label: 'Upload Jadwal', to: '/akademik/upload' },
+        { label: 'Jadwal Kuliah', to: '/akademik/jadwal' },
+        { label: 'Kalender', to: '/jadwal' },
+      ];
+    }
+    return [];
+  }, [user, openKasus, userKasusList.length, unreadNotifCount, countMenunggu]);
+
+  const activeNavIndex = useMemo(() => {
+    const full = location.pathname + location.search;
+    const exactIdx = menuItems.findIndex((item) => item.to === full);
+    if (exactIdx !== -1) return exactIdx;
+    const pathIdx = menuItems.findIndex((item) => item.to.split('?')[0] === location.pathname);
+    if (pathIdx !== -1) return pathIdx;
+    // Longest prefix match (ignoring root '/')
+    let best = 0;
+    let bestLen = -1;
+    menuItems.forEach((item, idx) => {
+      const base = item.to.split('?')[0];
+      if (base !== '/' && location.pathname.startsWith(base) && base.length > bestLen) {
+        best = idx;
+        bestLen = base.length;
+      }
+    });
+    return best;
+  }, [menuItems, location.pathname, location.search]);
+
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-gray-800">
-      {/* 🎭 TOP DEMO PREVIEW BAR */}
-      <aside aria-label="Demo role switcher" className="bg-slate-900 text-slate-300 text-xs py-2 px-4 border-b border-slate-800">
-        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-            <span className="font-semibold text-white">SMARTSPACE UI Preview</span>
-            <span className="hidden sm:inline text-slate-400">| Pratinjau Alur 4 Peran Sistem</span>
-          </div>
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-slate-400">Ganti Peran:</span>
-            <button
-              onClick={() => { setRole(null); navigate('/'); }}
-              className={`px-2.5 py-1 rounded text-xs font-medium transition ${
-                !user ? 'bg-blue-500 text-white font-bold' : 'bg-slate-800 hover:bg-slate-700 text-slate-200'
-              }`}
-            >
-              🌐 Tamu (Publik)
-            </button>
-            <button
-              onClick={() => { setRole('pengguna'); navigate('/app'); }}
-              className={`px-2.5 py-1 rounded text-xs font-medium transition ${
-                user?.role === 'pengguna' ? 'bg-blue-500 text-white font-bold' : 'bg-slate-800 hover:bg-slate-700 text-slate-200'
-              }`}
-            >
-              👤 Pengguna
-            </button>
-            <button
-              onClick={() => { setRole('pengelola_gedung'); navigate('/pengelola'); }}
-              className={`px-2.5 py-1 rounded text-xs font-medium transition ${
-                user?.role === 'pengelola_gedung' ? 'bg-amber-500 text-white font-bold' : 'bg-slate-800 hover:bg-slate-700 text-slate-200'
-              }`}
-            >
-              🏛️ Pengelola Gedung
-            </button>
-            <button
-              onClick={() => { setRole('pengelola_sistem'); navigate('/sistem'); }}
-              className={`px-2.5 py-1 rounded text-xs font-medium transition ${
-                user?.role === 'pengelola_sistem' ? 'bg-purple-500 text-white font-bold' : 'bg-slate-800 hover:bg-slate-700 text-slate-200'
-              }`}
-            >
-              ⚙️ Pengelola Sistem
-            </button>
-            <button
-              onClick={() => { setRole('akademik'); navigate('/akademik'); }}
-              className={`px-2.5 py-1 rounded text-xs font-medium transition ${
-                user?.role === 'akademik' ? 'bg-teal-500 text-white font-bold' : 'bg-slate-800 hover:bg-slate-700 text-slate-200'
-              }`}
-            >
-              📚 Akademik (BAAK)
-            </button>
-          </div>
-        </div>
-      </aside>
+    <div className={`min-h-screen flex flex-col text-gray-800 ${sembunyiHeader ? 'bg-slate-50' : 'relative overflow-x-clip'}`}>
+      <SmoothCursor />
+      {/* LightBackground untuk semua halaman selain landing page */}
+      {!sembunyiHeader && (
+        <LightBackground className="fixed inset-0 z-0" />
+      )}
 
-      {/* 🏛️ MAIN HEADER & NAVIGATION */}
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
+      {/* MAIN HEADER & NAVIGATION (disembunyikan di landing page / agar ScrollExpand full-screen) */}
+      {!sembunyiHeader && (
+      <header className="bg-white/85 backdrop-blur-xl border-b border-slate-200/70 sticky top-0 z-40 shadow-xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
-            {/* Logo Brand */}
-            <div className="flex items-center gap-3">
-              <Link to={user?.role === 'pengelola_gedung' ? '/pengelola' : user?.role === 'pengelola_sistem' ? '/sistem' : user?.role === 'akademik' ? '/akademik' : user ? '/app' : '/'} className="flex items-center gap-2">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white text-xl shadow-md font-black">
-                  S
-                </div>
-                <div>
-                  <span className="font-extrabold text-xl tracking-tight text-slate-900 flex items-center gap-1.5">
-                    SMARTSPACE <span className="text-xs bg-blue-100 text-blue-700 font-semibold px-2 py-0.5 rounded-full">AI</span>
-                  </span>
-                  <span className="block text-[11px] text-slate-400 font-medium -mt-1">Peminjaman Gedung & Ruangan</span>
-                </div>
-              </Link>
-            </div>
-
-            {/* Navigation Menus based on Role */}
-            <nav className="hidden md:flex items-center gap-1">
-              {/* Public Menus */}
-              {!user && (
-                <>
-                  <NavLink to="/" end className={navClass}>Beranda</NavLink>
-                  <NavLink to="/jadwal" className={navClass}>Jadwal Publik</NavLink>
-                </>
-              )}
-
-              {/* Pengguna Menus */}
-              {user?.role === 'pengguna' && (
-                <>
-                  <NavLink to="/app" end className={navClass}>Dashboard</NavLink>
-                  <NavLink to="/app/ajukan?jenis=gedung" className={navClass}>🏛️ Pinjam Gedung</NavLink>
-                  <NavLink to="/app/ajukan?jenis=ruangan" className={navClass}>⚡ Pinjam Ruangan</NavLink>
-                  <NavLink to="/app/reservasi" className={navClass}>Riwayat Saya</NavLink>
-                  {openKasus && (
-                    <NavLink to={`/app/negosiasi/${openKasus.id}`} className={navClass}>
-                      ⚖️ Negosiasi Kasus
-                      <span className="ml-1.5 px-1.5 py-0.5 text-[10px] bg-red-100 text-red-600 rounded-full font-bold animate-pulse">
-                        {userKasusList.length}
-                      </span>
-                    </NavLink>
-                  )}
-                  <NavLink to="/app/notifikasi" className={navClass}>
-                    Notifikasi
-                    {unreadNotifCount > 0 && (
-                      <span className="ml-1.5 px-1.5 py-0.5 text-[10px] bg-rose-500 text-white rounded-full font-bold">
-                        {unreadNotifCount}
-                      </span>
-                    )}
-                  </NavLink>
-                </>
-              )}
-
-              {/* Pengelola Gedung Menus */}
-              {user?.role === 'pengelola_gedung' && (
-                <>
-                  <NavLink to="/pengelola" end className={navClass}>Dashboard Gedung</NavLink>
-                  <NavLink to="/pengelola/pengajuan" className={navClass}>
-                    Daftar Pengajuan
-                    {countMenunggu > 0 && (
-                      <span className="ml-1.5 px-1.5 py-0.5 text-[10px] bg-amber-500 text-white rounded-full font-bold">
-                        {countMenunggu}
-                      </span>
-                    )}
-                  </NavLink>
-                  <NavLink to="/pengelola/atur-jadwal" className={navClass}>Atur Jadwal</NavLink>
-                  <NavLink to="/pengelola/kasus" className={navClass}>Kasus Negosiasi</NavLink>
-                  <NavLink to="/pengelola/laporan-fasilitas" className={navClass}>Laporan Kerusakan</NavLink>
-                  <NavLink to="/pengelola/laporan" className={navClass}>Laporan</NavLink>
-                </>
-              )}
-
-              {/* Pengelola Sistem Menus */}
-              {user?.role === 'pengelola_sistem' && (
-                <>
-                  <NavLink to="/sistem" end className={navClass}>Dashboard</NavLink>
-                  <NavLink to="/sistem/pengguna" className={navClass}>Akun & Role</NavLink>
-                  <NavLink to="/sistem/lokasi" className={navClass}>Lokasi</NavLink>
-                  <NavLink to="/sistem/penugasan" className={navClass}>Penugasan</NavLink>
-                  <NavLink to="/sistem/gedung-tanpa-pengelola" className={navClass}>Gedung Terbengkalai</NavLink>
-                  <NavLink to="/sistem/pengaturan" className={navClass}>Pengaturan</NavLink>
-                  <NavLink to="/sistem/log" className={navClass}>Log</NavLink>
-                  <NavLink to="/sistem/laporan-fasilitas" className={navClass}>Kerusakan</NavLink>
-                  <NavLink to="/sistem/laporan" className={navClass}>Laporan</NavLink>
-                </>
-              )}
-
-              {/* Akademik (BAAK) Menus */}
-              {user?.role === 'akademik' && (
-                <>
-                  <NavLink to="/akademik" end className={navClass}>Dashboard</NavLink>
-                  <NavLink to="/akademik/upload" className={navClass}>📤 Upload Jadwal</NavLink>
-                  <NavLink to="/akademik/jadwal" className={navClass}>📋 Jadwal Kuliah</NavLink>
-                  <NavLink to="/jadwal" className={navClass}>🗓️ Kalender Ruangan</NavLink>
-                </>
-              )}
+          <div className="flex items-center justify-between h-16 gap-3">
+            {/* Navigation Menus — GooeyNav (React Bits), tanpa scrollbar */}
+            <nav className="hidden md:flex items-center overflow-visible">
+              <GooeyNav
+                items={menuItems}
+                activeIndex={activeNavIndex}
+                theme="light"
+                color="#2563eb"
+                activeTextColor="#ffffff"
+                size="sm"
+                frame={true}
+                particleCount={12}
+                spread={48}
+                animationTime={500}
+                gooeyness={0.5}
+                wobble={0.45}
+                hoverEffect={true}
+                triggerOnHover={false}
+                onChange={(_, item) => {
+                  if (item?.to) navigate(item.to);
+                }}
+              />
             </nav>
 
             {/* Right Side / Auth actions */}
@@ -334,7 +296,6 @@ const Layout = ({ children }) => {
                     title="Notifikasi"
                     className="relative p-2 text-slate-500 hover:text-blue-600 hover:bg-slate-100 rounded-xl transition"
                   >
-                    <span className="text-lg leading-none">🔔</span>
                     {unreadNotifCount > 0 && (
                       <span className="absolute top-1 right-1 flex items-center justify-center min-w-[16px] h-4 px-1 text-[9px] font-extrabold text-white bg-rose-600 rounded-full shadow-xs animate-pulse">
                         {unreadNotifCount > 9 ? '9+' : unreadNotifCount}
@@ -348,12 +309,16 @@ const Layout = ({ children }) => {
                       {user.role.replace('_', ' ')}
                     </span>
                   </div>
-                  <button
-                    onClick={logout}
-                    className="px-3 py-1.5 text-xs font-medium text-rose-600 hover:bg-rose-50 rounded-lg border border-rose-200 transition"
-                  >
-                    Keluar
-                  </button>
+                  <ClickSpark sparkColor="#f43f5e" sparkCount={6} sparkRadius={14} sparkSize={8} duration={340}>
+                    <motion.button
+                      onClick={logout}
+                      whileTap={{ scale: 0.94 }}
+                      transition={{ type: 'spring', stiffness: 400, damping: 22 }}
+                      className="px-3 py-1.5 text-xs font-medium text-rose-600 bg-rose-50/70 hover:bg-rose-100 rounded-lg border border-rose-200 transition-colors"
+                    >
+                      Keluar
+                    </motion.button>
+                  </ClickSpark>
                 </div>
               )}
             </div>
@@ -361,7 +326,7 @@ const Layout = ({ children }) => {
         </div>
 
         {/* Mobile Nav Bar */}
-        <div className="md:hidden border-t border-slate-100 px-4 py-2 bg-slate-50 overflow-x-auto flex gap-1 whitespace-nowrap">
+        <div className="md:hidden border-t border-white/60 px-4 py-2 bg-white/70 backdrop-blur-md overflow-x-auto flex gap-1 whitespace-nowrap">
           {!user && (
             <>
               <NavLink to="/" end className={navClass}>Beranda</NavLink>
@@ -371,8 +336,8 @@ const Layout = ({ children }) => {
           {user?.role === 'pengguna' && (
             <>
               <NavLink to="/app" end className={navClass}>Dashboard</NavLink>
-              <NavLink to="/app/ajukan?jenis=gedung" className={navClass}>🏛️ Pinjam Gedung</NavLink>
-              <NavLink to="/app/ajukan?jenis=ruangan" className={navClass}>⚡ Pinjam Ruangan</NavLink>
+              <NavLink to="/app/ajukan?jenis=gedung" className={navClass}>Pinjam Gedung</NavLink>
+              <NavLink to="/app/ajukan?jenis=ruangan" className={navClass}>Pinjam Ruangan</NavLink>
               <NavLink to="/app/reservasi" className={navClass}>Riwayat</NavLink>
               <NavLink to="/app/negosiasi/1" className={navClass}>Negosiasi</NavLink>
               <NavLink to="/app/notifikasi" className={navClass}>Notifikasi</NavLink>
@@ -407,27 +372,26 @@ const Layout = ({ children }) => {
           )}
         </div>
       </header>
+      )}
 
-      {/* 🚀 MAIN CONTENT CONTAINER */}
-      <main className="flex-1">
+      {/* MAIN CONTENT CONTAINER */}
+      <main className="relative z-10 flex-1 overflow-x-clip">
         {children}
       </main>
 
-      {/* 💬 FLOATING AI ASSISTANT (ASISTEN INFORMASI) */}
+      {/* FLOATING AI ASSISTANT (ASISTEN INFORMASI) */}
       <div className="fixed bottom-6 right-6 z-50">
         {!showAssistant ? (
           <button
             onClick={() => setShowAssistant(true)}
             className="flex items-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white px-4 py-3 rounded-full shadow-lg hover:shadow-xl transition-all transform hover:-translate-y-0.5 font-medium text-sm"
           >
-            <span className="text-xl">🤖</span>
             <span>Asisten Informasi</span>
           </button>
         ) : (
           <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-80 sm:w-96 overflow-hidden flex flex-col h-[420px]">
             <div className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white px-4 py-3 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="text-lg">🤖</span>
                 <div>
                   <h4 className="font-bold text-sm leading-tight">Asisten Informasi SMARTSPACE</h4>
                   <span className="text-[10px] text-blue-100">Bantuan cepat jadwal & aturan gedung</span>
@@ -506,7 +470,7 @@ const Layout = ({ children }) => {
                 rel="noopener noreferrer"
                 className="flex items-center justify-center gap-1.5 text-[11px] font-semibold text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100/80 py-1 px-2.5 rounded-lg border border-emerald-200 transition"
               >
-                <span>💬</span> Hubungi Bu Eci via WhatsApp
+Hubungi Pengelola via WhatsApp
               </a>
               <form onSubmit={handleSendChat} className="flex gap-1.5">
                 <input
@@ -533,10 +497,10 @@ const Layout = ({ children }) => {
         )}
       </div>
 
-      {/* 📄 FOOTER */}
-      <footer className="bg-white border-t border-slate-200 py-6 text-center text-xs text-slate-500">
+      {/* FOOTER */}
+      <footer className="relative z-10 bg-white/85 backdrop-blur-md border-t border-white/60 py-6 text-center text-xs text-slate-600">
         <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <p>© 2026 SMARTSPACE AI — Sistem Peminjaman Gedung &amp; Ruangan Cerdas</p>
+          <p>2026 SMARTSPACE AI — Sistem Peminjaman Gedung &amp; Ruangan Cerdas</p>
           <div className="flex items-center gap-4 text-slate-400">
             <span>Privasi &amp; Aturan</span>
             <span>•</span>
@@ -581,7 +545,7 @@ function KartuKonfirmasiLaporan({ usulan, status, daftarLokasi, onKonfirmasi, on
   if (status === 'sent') {
     return (
       <div className="mt-1.5 w-[92%] bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-[11px] text-emerald-800 space-y-0.5">
-        <p className="font-bold">✅ Laporan Terkirim &amp; Terintegrasi AI</p>
+        <p className="font-bold"> Laporan Terkirim &amp; Terintegrasi AI</p>
         <p className="text-emerald-700">Deskripsi fasilitas ruangan/gedung telah diperbarui dan diteruskan ke pengelola.</p>
       </div>
     );
@@ -590,7 +554,7 @@ function KartuKonfirmasiLaporan({ usulan, status, daftarLokasi, onKonfirmasi, on
   return (
     <div className="mt-1.5 w-[92%] bg-amber-50/90 border border-amber-200 rounded-xl p-2.5 text-[11px] space-y-2 shadow-xs">
       <div className="flex items-center justify-between">
-        <span className="font-bold text-amber-900">🛠️ Konfirmasi Laporan Fasilitas</span>
+        <span className="font-bold text-amber-900">Konfirmasi Laporan Fasilitas</span>
       </div>
 
       <div>
@@ -668,7 +632,7 @@ function KartuKonfirmasiLaporan({ usulan, status, daftarLokasi, onKonfirmasi, on
           onClick={() => onKonfirmasi({ lokasi_id: lokasiId || null, ringkasan, isi, anonim, foto })}
           className="flex-1 bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white font-bold py-1.5 px-2 rounded-lg text-[11px] transition"
         >
-          {status === 'sending' ? 'Memproses AI...' : '✅ Konfirmasi Kirim'}
+          {status === 'sending' ? 'Memproses AI...' : ' Konfirmasi Kirim'}
         </button>
         <button
           type="button"
