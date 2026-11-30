@@ -374,7 +374,7 @@ export default function Beranda() {
             <div className="w-full max-w-3xl text-left flex flex-col items-start space-y-4">
               <h1 className="m-0 leading-tight drop-shadow-lg text-left">
                 <FoldText
-                  text={"Cari & Pinjam Ruangan Kampus\nKapan Saja, Transparan & Otomatis"}
+                  text={"Cari & Pinjam Ruangan dan Gedung Kampus\nKapan Saja, Transparan & Otomatis"}
                   foldStyle="paper"
                   splitBy="char"
                   hinge="top"
