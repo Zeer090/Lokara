@@ -285,7 +285,32 @@ class AkademikController extends Controller
         $defaultProdi  = StudyProgram::first();
 
         if (! $defaultPeriod) {
-            return response()->json(['galat' => 'Belum ada data Periode Akademik di sistem.'], 422);
+            $now = now('Asia/Jakarta');
+            $month = (int) $now->month;
+            $year = (int) $now->year;
+            if ($month >= 8) {
+                $semester = 'ganjil';
+                $tahunAjaran = "{$year}/" . ($year + 1);
+                $mulai = "{$year}-08-01";
+                $selesai = ($year + 1) . '-01-31';
+            } elseif ($month === 1) {
+                $semester = 'ganjil';
+                $tahunAjaran = ($year - 1) . "/{$year}";
+                $mulai = ($year - 1) . '-08-01';
+                $selesai = "{$year}-01-31";
+            } else {
+                $semester = 'genap';
+                $tahunAjaran = ($year - 1) . "/{$year}";
+                $mulai = "{$year}-02-01";
+                $selesai = "{$year}-07-31";
+            }
+
+            $defaultPeriod = AcademicPeriod::create([
+                'tahun_ajaran'    => $tahunAjaran,
+                'semester'        => $semester,
+                'tanggal_mulai'   => $mulai,
+                'tanggal_selesai' => $selesai,
+            ]);
         }
 
         $items = collect($request->input('items'))->map(function ($it) use ($defaultPeriod, $defaultProdi) {
