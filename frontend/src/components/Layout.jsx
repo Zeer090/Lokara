@@ -559,7 +559,16 @@ const Layout = ({ children }) => {
               {/* Input form */}
               <div className="border-t border-slate-200 bg-white p-2.5 space-y-1.5">
                 <div className="flex flex-wrap gap-1">
-                  {['Kapasitas GSG?', 'Syarat pinjam gedung?', 'Gedung kosong hari ini?'].map((q) => (
+                  {(user?.role === 'pengelola_gedung'
+                    ? ['Cara ACC pengajuan?', 'Cara daftarkan acara kampus?', 'Cara cek kerusakan?']
+                    : user?.role === 'akademik'
+                    ? ['Cara upload jadwal Excel?', 'Jika jadwal bentrok?', 'Cara cek jadwal aktif?']
+                    : user?.role === 'pengelola_sistem'
+                    ? ['Cara tugaskan pengelola?', 'Cara tambah gedung/ruangan?', 'Cara kelola akun?']
+                    : user?.role === 'pengguna'
+                    ? ['Bedanya Rutin & Event?', 'Cara lapor fasilitas?', 'Gedung kosong hari ini?']
+                    : ['Kapasitas GSG?', 'Syarat pinjam gedung?', 'Gedung kosong hari ini?']
+                  ).map((q) => (
                     <motion.button
                       key={q}
                       type="button"
@@ -573,14 +582,16 @@ const Layout = ({ children }) => {
                     </motion.button>
                   ))}
                 </div>
-                <a
-                  href="https://wa.me/62895336819200?text=Halo%20Bu%20Eci,%20saya%20ingin%20berkonsultasi%20mengenai%20fasilitas%20gedung%20kampus%20di%20SMARTSPACE."
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center justify-center gap-1.5 text-[11px] font-semibold text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100/80 py-1 px-2.5 rounded-lg border border-emerald-200 transition"
-                >
-                  Hubungi Pengelola via WhatsApp
-                </a>
+                {user?.role !== 'pengelola_gedung' && user?.role !== 'pengelola_sistem' && (
+                  <a
+                    href="https://wa.me/62895336819200?text=Halo%20Pengelola%20SMARTSPACE,%20saya%20ingin%20berkonsultasi%20mengenai%20fasilitas%20gedung%20kampus."
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center justify-center gap-1.5 text-[11px] font-semibold text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100/80 py-1 px-2.5 rounded-lg border border-emerald-200 transition"
+                  >
+                    Hubungi Pengelola via WhatsApp
+                  </a>
+                )}
                 <form onSubmit={handleSendChat} className="flex gap-1.5">
                   <input
                     type="text"
