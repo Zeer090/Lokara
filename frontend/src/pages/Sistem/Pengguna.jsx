@@ -152,18 +152,18 @@ export default function Pengguna() {
                       <div className="text-[10px] text-slate-400">{u.no_hp || '-'}</div>
                     </td>
                     <td className="py-3 px-4 text-slate-600">{u.organisasi || '-'}</td>
-                    <td className="py-3 px-4">
+                    <td className="py-3 px-4 whitespace-nowrap">
                       <span
-                        className={`px-2.5 py-1 rounded-full text-[10px] font-bold border capitalize ${
+                        className={`inline-flex items-center whitespace-nowrap px-2.5 py-1 rounded-full text-[10px] font-bold border capitalize ${
                           roleBadge[u.peran] || 'bg-slate-100 text-slate-700'
                         }`}
                       >
                         {u.peran ? u.peran.replace('_', ' ') : 'pengguna'}
                       </span>
                     </td>
-                    <td className="py-3 px-4">
+                    <td className="py-3 px-4 whitespace-nowrap">
                       <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                        className={`inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded-full text-[10px] font-semibold ${
                           u.aktif ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'
                         }`}
                       >
