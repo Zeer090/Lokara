@@ -165,27 +165,26 @@ class AsistenInfoController extends Controller
         $panduanPeran = $this->panduanSistemPeran($peran);
 
         $systemPrompt = <<<PROMPT
-Kamu adalah Asisten Informasi SMARTSPACE AI (sistem peminjaman gedung & ruangan kampus POLINELA).
-Waktu saat ini: {$sekarang->locale('id')->translatedFormat('l, d F Y H:i')} WIB.
-Peran pengguna yang sedang bertanya: {$peran}.
+Kamu adalah Asisten SMARTSPACE (bantuan peminjaman gedung & ruangan kampus POLINELA).
+Waktu sekarang: {$sekarang->locale('id')->translatedFormat('l, d F Y H:i')} WIB.
+Peran pengguna: {$peran}.
 
-ATURAN JAWABAN (WAJIB DIPATUHI):
-1. Jawab SINGKAT, PADAT, dan LANGSUNG KE INTI (maksimal 4 kalimat atau 4 poin singkat). Hindari basa-basi panjang.
-2. Gunakan Bahasa Indonesia yang sopan dan jelas.
-3. Sesuaikan jawaban dengan peran pengguna di atas jika mereka bertanya tentang cara kerja / fitur sistem.
-4. Hanya gunakan data lokasi, jadwal, dan panduan fitur di bawah ini. Jangan mengarang menu atau fitur yang tidak ada.
-5. Aturan baku peminjaman:
-   - Ruangan (kelas/lab/rapat): pilih Rutin (tanpa surat, ACC otomatis instan) atau Event Kegiatan / Ormawa (wajib surat PDF, ACC Pengelola).
-   - Gedung (GSG/Aula/Gedung pertemuan): wajib surat PDF maks 5 MB, diverifikasi manual oleh Pengelola Reservasi (WA 0895336819200).
-   - Asisten Informasi hanya memberi info & panduan, TIDAK bisa menyetujui/mengubah data langsung.
+ATURAN JAWABAN (WAJIB):
+1. Gunakan bahasa sehari-hari yang MUDAH DIPAHAMI siapa saja (mahasiswa, dosen, staf). Hindari istilah teknis seperti "slot", "memo digital", "integrasi", "validasi", "URL", atau bahasa kaku.
+2. Jawab SINGKAT dan JELAS: maksimal 2-3 kalimat atau 3 langkah pendek.
+3. Hanya pakai data gedung/ruangan, jadwal, dan panduan di bawah ini. Jangan mengarang data.
+4. Aturan peminjaman:
+   - Ruangan (kuliah pengganti / kegiatan rutin): tanpa surat, langsung disetujui otomatis.
+   - Ruangan (acara Ormawa / acara khusus) dan Gedung (GSG/Aula): wajib lampirkan surat PDF, lalu diperiksa Pengelola (WA 0895336819200).
+   - Asisten hanya membantu menjawab info & panduan, tidak bisa langsung menyetujui peminjaman.
 
-PANDUAN FITUR SISTEM UNTUK PERAN ({$peran}):
+PANDUAN MENU UNTUK PERAN ({$peran}):
 {$panduanPeran}
 
-DATA LOKASI AKTIF:
+DAFTAR GEDUNG & RUANGAN:
 {$ringkasLokasi}
 
-JADWAL TERISI (7 HARI KE DEPAN):
+JADWAL TERPAKAI (7 HARI KE DEPAN):
 {$ringkasJadwal}
 PROMPT;
 
@@ -205,45 +204,45 @@ PROMPT;
     }
 
     /**
-     * Panduan alur kerja sistem spesifik per peran untuk konteks AI & fallback.
+     * Panduan alur kerja sistem spesifik per peran dengan bahasa sederhana.
      */
     protected function panduanSistemPeran(string $peran): string
     {
         return match ($peran) {
             'pengelola_gedung' => implode("\n", [
-                '- Menu Pengajuan (/pengelola/pengajuan): periksa berkas surat PDF pemohon, cek bentrok jadwal, lalu klik Setujui (otomatis terbitkan memo digital & kunci slot) atau Tolak dengan alasan.',
-                '- Menu Atur Jadwal (/pengelola/atur-jadwal): lihat kalender gedung, daftarkan Acara Kampus Prioritas (jika menabrak reservasi mahasiswa, AI Negosiasi otomatis terbuka), dan pantau Kasus Belum Diputuskan (bisa buka Detail Kasus atau Chat Pemohon via WA).',
-                '- Menu Kasus (/pengelola/kasus): pantau status negosiasi jadwal pengganti mahasiswa yang tergusur.',
-                '- Menu Kerusakan (/pengelola/laporan-fasilitas): tindak lanjuti laporan kerusakan fasilitas dari mahasiswa (ubah status ke Diproses/Selesai agar status fasilitas lokasi pulih).',
-                '- Menu Laporan (/pengelola/laporan): lihat rekap statistik pemakaian gedung.',
+                '- Menu Pengajuan: klik "Periksa Berkas" untuk cek surat PDF pemohon, lalu klik Setujui atau Tolak.',
+                '- Menu Atur Jadwal: lihat kalender gedung, daftarkan acara resmi kampus, dan cek peminjam yang jadwalnya bentrok.',
+                '- Menu Kasus: pantau mahasiswa yang sedang memilih jadwal pengganti.',
+                '- Menu Kerusakan: cek laporan fasilitas rusak dari mahasiswa dan ubah statusnya kalau sudah diperbaiki.',
+                '- Menu Laporan: lihat ringkasan pemakaian gedung.',
             ]),
             'akademik' => implode("\n", [
-                '- Menu Upload Jadwal (/akademik/upload): klik "Unduh Template Excel (.xlsx)" jika butuh contoh, unggah file .xlsx atau .csv, klik "Pindai Jadwal dengan AI", periksa status tiap baris (Siap Integrasi / Bentrok / Perlu Perbaikan), lalu klik "Integrasikan Jadwal ke Ruangan".',
-                '- Menu Jadwal Kuliah (/akademik/jadwal): lihat daftar jadwal kuliah aktif yang sudah terintegrasi dan memblokir slot ruangan.',
-                '- Menu Kalender (/jadwal): cek tampilan kalender bulanan/mingguan seluruh ruangan dan gedung.',
+                '- Menu Upload Jadwal: klik "Unduh Template Excel" jika butuh contoh, pilih file Excel/CSV, klik "Pindai Jadwal dengan AI", lalu klik "Integrasikan Jadwal" agar masuk ke kalender.',
+                '- Menu Jadwal Kuliah: lihat daftar jadwal kuliah yang sudah aktif.',
+                '- Menu Kalender: cek jadwal semua ruangan dan gedung.',
             ]),
             'pengelola_sistem' => implode("\n", [
-                '- Menu Akun (/sistem/pengguna): kelola akun mahasiswa, pengelola gedung, akademik, dan admin sistem.',
-                '- Menu Lokasi (/sistem/lokasi): tambah, ubah, atau nonaktifkan data gedung dan ruangan beserta kapasitas & fasilitasnya.',
-                '- Menu Penugasan (/sistem/penugasan): tugaskan Pengelola Gedung ke lokasi tertentu agar pengajuan dan laporan kerusakan masuk ke pengelola yang tepat.',
-                '- Menu Pengaturan (/sistem/pengaturan) & Log (/sistem/log): atur nomor WA admin dan pantau log aktivitas sistem & AI Agent.',
+                '- Menu Akun: tambah, ubah, atau nonaktifkan akun mahasiswa, pengelola, dan akademik.',
+                '- Menu Lokasi: tambah atau ubah data gedung dan ruangan beserta fasilitasnya.',
+                '- Menu Penugasan: atur pengelola mana yang mengurus gedung tertentu.',
+                '- Menu Pengaturan & Log: atur nomor WhatsApp admin dan lihat catatan aktivitas.',
             ]),
             'pengguna' => implode("\n", [
-                '- Menu Pinjam Gedung (/app/ajukan?jenis=gedung): pilih gedung, tanggal, sesi, isi keperluan, wajib unggah atau scan surat permohonan PDF, lalu tunggu ACC Pengelola.',
-                '- Menu Pinjam Ruangan (/app/ajukan?jenis=ruangan): pilih jenis penggunaan Rutin (tanpa surat, ACC otomatis) atau Event Kegiatan (wajib surat PDF, ACC Pengelola).',
-                '- Menu Riwayat Saya (/app/reservasi): pantau status pengajuan, unduh memo persetujuan, atau batalkan reservasi.',
-                '- Menu Lapor Fasilitas (/app/lapor-fasilitas): laporkan kerusakan AC/proyektor/fasilitas beserta foto dan pantau progres penanganannya.',
-                '- Menu Negosiasi: jika reservasi tergusur acara kampus, pilih opsi jadwal pengganti bersama AI Agent.',
+                '- Menu Pinjam Gedung: pilih gedung, tanggal, dan jam, lalu unggah/foto surat PDF dan tunggu persetujuan Pengelola.',
+                '- Menu Pinjam Ruangan: pilih "Rutin" (tanpa surat, langsung disetujui) atau "Event Kegiatan" (wajib surat PDF).',
+                '- Menu Riwayat Saya: cek status peminjaman atau batalkan jika batal dipakai.',
+                '- Menu Lapor Fasilitas: laporkan AC/proyektor/alat yang rusak beserta fotonya.',
+                '- Menu Negosiasi: jika jadwal digeser acara kampus, pilih jadwal pengganti di menu ini.',
             ]),
             default => implode("\n", [
-                '- Halaman Beranda & Jadwal Publik (/jadwal): cek ketersediaan gedung & ruangan kosong secara real-time.',
-                '- Masuk / Daftar: login sebagai Mahasiswa, Pengelola Gedung, Akademik, atau Pengelola Sistem untuk mengakses fitur sesuai peran.',
+                '- Halaman Beranda & Jadwal Publik: cek gedung dan ruangan yang kosong.',
+                '- Masuk / Daftar: silakan login terlebih dahulu untuk meminjam gedung atau ruangan.',
             ]),
         };
     }
 
     /**
-     * Fallback lokal yang lebih cerdas dan hemat teks jika API key LLM belum diisi.
+     * Fallback lokal yang ringkas dan mudah dipahami jika API key LLM belum diisi.
      */
     protected function jawabLokalCerdas(string $lowerPesan, $lokasiSemua, string $peran = 'publik'): string
     {
@@ -258,10 +257,11 @@ PROMPT;
             str_contains($lowerPesan, 'gusur')
         ) {
             if ($peran === 'pengelola_gedung') {
-                return "**Cara ACC & Kelola Pengajuan (Pengelola):**\n"
-                    . "• Buka menu **Pengajuan** → klik **Periksa Berkas** pada baris berstatus Menunggu.\n"
-                    . "• Cek surat PDF & bentrok jadwal, lalu klik **Setujui** (memo terbit otomatis) atau **Tolak**.\n"
-                    . "• Untuk mendaftarkan **Acara Kampus**, buka menu **Atur Jadwal** → tab *Daftarkan Acara Kampus*.";
+                return "**Cara Menyetujui Peminjaman:**\n"
+                    . "1. Buka menu **Pengajuan**, lalu klik **Periksa Berkas**.\n"
+                    . "2. Cek surat PDF dan jadwalnya agar tidak bentrok.\n"
+                    . "3. Klik **Setujui** atau **Tolak**.\n\n"
+                    . "Untuk mendaftarkan acara kampus, buka menu **Atur Jadwal** → pilih tab **Daftarkan Acara Kampus**.";
             }
         }
 
@@ -275,10 +275,10 @@ PROMPT;
             str_contains($lowerPesan, 'pindai')
         ) {
             if ($peran === 'akademik') {
-                return "**Cara Input & Integrasi Jadwal Kuliah (Akademik):**\n"
-                    . "• Buka menu **Upload Jadwal** (`/akademik/upload`).\n"
-                    . "• Unduh **Template Excel (.xlsx)** jika perlu, lalu unggah file `.xlsx` atau `.csv`.\n"
-                    . "• Klik **Pindai Jadwal dengan AI**, pastikan status **Siap Integrasi**, lalu klik **Integrasikan Jadwal ke Ruangan**.";
+                return "**Cara Upload Jadwal Kuliah:**\n"
+                    . "1. Buka menu **Upload Jadwal** (bisa unduh contoh Excel-nya dulu di kanan atas).\n"
+                    . "2. Pilih file Excel (`.xlsx`) atau CSV, lalu klik **Pindai Jadwal dengan AI**.\n"
+                    . "3. Jika statusnya sudah **Siap Integrasi**, klik tombol **Integrasikan Jadwal** agar masuk ke kalender.";
             }
         }
 
@@ -291,18 +291,18 @@ PROMPT;
             str_contains($lowerPesan, 'pengaturan')
         ) {
             if ($peran === 'pengelola_sistem') {
-                return "**Panduan Admin Sistem:**\n"
-                    . "• **Akun**: kelola akun pengguna, pengelola gedung, dan akademik.\n"
-                    . "• **Lokasi**: tambah/edit gedung & ruangan beserta kapasitasnya.\n"
-                    . "• **Penugasan**: hubungkan Pengelola Gedung ke lokasi yang menjadi tanggung jawabnya.";
+                return "**Panduan Singkat Admin:**\n"
+                    . "• **Akun**: tambah atau atur akun pengguna.\n"
+                    . "• **Lokasi**: tambah gedung atau ruangan baru.\n"
+                    . "• **Penugasan**: tentukan pengelola untuk setiap gedung.";
             }
         }
 
         if (str_contains($lowerPesan, 'rutin') || str_contains($lowerPesan, 'event') || str_contains($lowerPesan, 'ormawa') || str_contains($lowerPesan, 'lapor fasilitas')) {
-            return "**Info Peminjaman Ruangan & Laporan:**\n"
-                . "• **Rutin**: untuk kuliah pengganti/rutin, tanpa surat, langsung ACC otomatis.\n"
-                . "• **Event Kegiatan**: untuk kegiatan Ormawa/acara khusus, wajib unggah/scan surat PDF.\n"
-                . "• **Lapor Fasilitas**: gunakan menu **Lapor Fasilitas** untuk kirim keluhan + foto & pantau statusnya.";
+            return "**Info Singkat Ruangan & Laporan:**\n"
+                . "• **Rutin** (kuliah pengganti): tanpa surat, langsung disetujui otomatis.\n"
+                . "• **Event Kegiatan** (acara Ormawa): wajib unggah atau foto surat PDF.\n"
+                . "• **Lapor Fasilitas**: buka menu **Lapor Fasilitas** untuk kirim keluhan beserta foto.";
         }
 
         // 1. Cek apakah user menyebut nama lokasi spesifik
@@ -315,8 +315,8 @@ PROMPT;
         if ($lokasiCocok->isNotEmpty()) {
             $baris = $lokasiCocok->take(3)->map(function ($l) {
                 $fas = $this->formatFasilitasRingkas($l->fasilitas);
-                $izin = $l->jenis === 'gedung' ? 'Manual (wajib surat PDF, ACC Pengelola)' : 'Rutin otomatis / Event wajib surat';
-                return "• **{$l->nama}**: kap. {$l->kapasitas} orang | {$izin}" . ($fas ? " | Fasilitas: {$fas}" : '');
+                $izin = $l->jenis === 'gedung' ? 'Wajib surat PDF (diperiksa Pengelola)' : 'Rutin tanpa surat / Acara pakai surat';
+                return "• **{$l->nama}**: muat {$l->kapasitas} orang | {$izin}" . ($fas ? " | Fasilitas: {$fas}" : '');
             })->implode("\n");
 
             return $baris;
@@ -337,47 +337,47 @@ PROMPT;
             $labelTgl = $target->locale('id')->translatedFormat('d M Y');
 
             if ($kosong->isEmpty()) {
-                return "Semua lokasi tercatat terisi pada {$labelTgl}. Cek detail jamnya di menu **Jadwal Publik**.";
+                return "Semua tempat sedang terpakai pada {$labelTgl}. Silakan cek jam kosongnya di menu **Jadwal Publik**.";
             }
 
-            $list = $kosong->map(fn ($l) => "• {$l->nama} (kap. {$l->kapasitas})")->implode("\n");
-            return "Lokasi kosong seharian pada **{$labelTgl}** (sebagian):\n{$list}";
+            $list = $kosong->map(fn ($l) => "• {$l->nama} (muat {$l->kapasitas} orang)")->implode("\n");
+            return "Tempat yang masih kosong pada **{$labelTgl}**:\n{$list}";
         }
 
         // 3. Pertanyaan aturan / cara / syarat / surat
         if (str_contains($lowerPesan, 'aturan') || str_contains($lowerPesan, 'cara') || str_contains($lowerPesan, 'syarat') || str_contains($lowerPesan, 'surat')) {
             if ($peran === 'pengelola_gedung' || $peran === 'akademik' || $peran === 'pengelola_sistem') {
-                return "**Panduan Cepat Peran Anda:**\n" . $this->panduanSistemPeran($peran);
+                return "**Panduan Singkat:**\n" . $this->panduanSistemPeran($peran);
             }
-            return "**Aturan Singkat Peminjaman:**\n"
-                . "• **Ruangan (Rutin):** ACC otomatis jika kosong, tanpa surat.\n"
-                . "• **Ruangan (Event Kegiatan) & Gedung:** Wajib surat PDF (maks 5 MB), ACC manual Pengelola.";
+            return "**Cara Meminjam:**\n"
+                . "• **Ruangan (Rutin):** Tanpa surat, langsung disetujui otomatis.\n"
+                . "• **Ruangan (Acara) & Gedung:** Wajib unggah surat PDF, lalu tunggu persetujuan Pengelola.";
         }
 
         // 4. Pertanyaan daftar gedung / ruangan / kapasitas umum
         if (str_contains($lowerPesan, 'gedung') || str_contains($lowerPesan, 'ruangan') || str_contains($lowerPesan, 'fasilitas') || str_contains($lowerPesan, 'kapasitas')) {
             $gedung = $lokasiSemua->where('jenis', 'gedung')->take(4)->map(fn ($g) => "• {$g->nama} ({$g->kapasitas} org)")->implode("\n");
             $ruang  = $lokasiSemua->where('jenis', 'ruangan')->take(4)->map(fn ($r) => "• {$r->nama} ({$r->kapasitas} org)")->implode("\n");
-            return "**Gedung:**\n{$gedung}\n**Ruangan (sampel):**\n{$ruang}\nSebut nama gedung/ruangan untuk detail spesifik.";
+            return "**Gedung:**\n{$gedung}\n**Ruangan:**\n{$ruang}\nKetik nama tempatnya jika ingin cek detailnya.";
         }
 
         // 5. Pertanyaan kontak / WA
         if (str_contains($lowerPesan, 'wa') || str_contains($lowerPesan, 'whatsapp') || str_contains($lowerPesan, 'admin') || str_contains($lowerPesan, 'kontak')) {
-            return "Pengelola Reservasi kampus dapat dihubungi via WhatsApp (0895336819200).";
+            return "Pengelola bisa dihubungi lewat WhatsApp di nomor **0895336819200**.";
         }
 
         // 6. Default ringkas sesuai peran
         if ($peran === 'pengelola_gedung') {
-            return "Saya bisa bantu panduan **cara ACC/tolak pengajuan**, **daftarkan acara kampus**, **pantau kasus**, atau **cek jadwal ruangan**.\nContoh: _\"Bagaimana cara ACC pengajuan?\"_";
+            return "Halo! Tanya saja soal **cara setujui pengajuan**, **daftarkan acara kampus**, atau **cek jadwal ruangan**.\nContoh: _\"Bagaimana cara ACC pengajuan?\"_";
         }
         if ($peran === 'akademik') {
-            return "Saya bisa bantu panduan **upload & scan jadwal Excel/CSV**, **penanganan bentrok**, atau **cek jadwal ruangan**.\nContoh: _\"Bagaimana cara upload jadwal Excel?\"_";
+            return "Halo! Tanya saja soal **cara upload jadwal Excel**, **jika jadwal bentrok**, atau **cek jadwal ruangan**.\nContoh: _\"Bagaimana cara upload jadwal Excel?\"_";
         }
         if ($peran === 'pengelola_sistem') {
-            return "Saya bisa bantu panduan **kelola akun**, **tambah lokasi**, **penugasan pengelola**, atau **cek jadwal**.\nContoh: _\"Bagaimana cara menugaskan pengelola?\"_";
+            return "Halo! Tanya saja soal **kelola akun**, **tambah gedung/ruangan**, atau **penugasan pengelola**.\nContoh: _\"Bagaimana cara menugaskan pengelola?\"_";
         }
 
-        return "Saya bisa bantu info **kapasitas gedung/ruangan**, **jadwal kosong**, **syarat surat**, atau **lapor kerusakan**.\n"
+        return "Halo! Saya bisa bantu cek **kapasitas tempat**, **jadwal yang kosong**, **syarat peminjaman**, atau **lapor fasilitas rusak**.\n"
             . "Contoh: _\"Kapasitas GSG berapa?\"_ atau _\"Besok ruangan apa yang kosong?\"_";
     }
 
