@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import api from '../../api/klien.js';
 import PageWrapper from '../../components/PageWrapper.jsx';
+import { useToast } from '../../components/Toast.jsx';
 
 const statusColor = {
   disetujui: 'bg-emerald-100 text-emerald-800 border-emerald-200',
@@ -18,8 +19,25 @@ const fetchRiwayatSaya = async () => {
 };
 
 const Riwayat = () => {
+  const navigate = useNavigate();
+  const { toast } = useToast();
   const [filter, setFilter] = useState('semua');
+  const [loadingKonsultasiId, setLoadingKonsultasiId] = useState(null);
   const statuses = ['semua', 'menunggu', 'disetujui', 'ditolak', 'dibatalkan'];
+
+  const handleKonsultasiAi = async (reservasiId) => {
+    setLoadingKonsultasiId(reservasiId);
+    try {
+      const res = await api.post(`/reservasi/${reservasiId}/konsultasi-ai`);
+      if (res.data?.kasus_id) {
+        navigate(`/app/negosiasi/${res.data.kasus_id}`);
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.galat || 'Gagal membuka ruang konsultasi AI.');
+    } finally {
+      setLoadingKonsultasiId(null);
+    }
+  };
 
   const { data: listReservasi = [], isLoading, isError } = useQuery({
     queryKey: ['reservasi_saya'],
@@ -122,20 +140,11 @@ const Riwayat = () => {
                           {statusKey === 'ditolak' && (
                             <button
                               type="button"
-                              onClick={() => {
-                                const namaLokasi = r.lokasi?.nama || 'lokasi tersebut';
-                                const alasan = r.alasan_tolak ? ` (alasan: ${r.alasan_tolak})` : '';
-                                window.dispatchEvent(
-                                  new CustomEvent('smartspace:open-assistant', {
-                                    detail: {
-                                      message: `Peminjaman saya (${r.kode}) di ${namaLokasi} ditolak${alasan}. Kira-kira tempat atau jadwal lain yang kosong kapan ya?`,
-                                    },
-                                  })
-                                );
-                              }}
-                              className="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs transition whitespace-nowrap"
+                              disabled={loadingKonsultasiId === r.id}
+                              onClick={() => handleKonsultasiAi(r.id)}
+                              className="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-xs font-semibold shadow-xs transition whitespace-nowrap"
                             >
-                              Konsultasi dengan AI
+                              {loadingKonsultasiId === r.id ? 'Membuka...' : 'Konsultasi dengan AI'}
                             </button>
                           )}
                         </div>

@@ -75,8 +75,9 @@ Route::middleware(['auth:sanctum', 'peran:pengguna'])->group(function () {
     // Reservasi
     Route::post('reservasi',            [ReservasiController::class, 'simpan']);
     Route::get('reservasi/saya',        [ReservasiController::class, 'saya']);
-    Route::get('reservasi/{id}',        [ReservasiController::class, 'show']);
-    Route::post('reservasi/{id}/batal', [ReservasiController::class, 'batal']);
+    Route::get('reservasi/{id}',               [ReservasiController::class, 'show']);
+    Route::post('reservasi/{id}/batal',        [ReservasiController::class, 'batal']);
+    Route::post('reservasi/{id}/konsultasi-ai', [KasusController::class, 'konsultasiPenolakan']);
 
     // Kasus Penggusuran & Negosiasi
     Route::get('kasus/saya',            [KasusController::class, 'saya']);

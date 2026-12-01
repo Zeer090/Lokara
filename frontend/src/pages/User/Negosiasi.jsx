@@ -319,7 +319,9 @@ export default function Negosiasi() {
         <div className="lg:w-80 space-y-3 flex-shrink-0">
           {/* Reservasi Asal */}
           <div className="bg-white/90 backdrop-blur-md rounded-xl border border-white/80 shadow-sm p-4 space-y-2">
-            <p className="text-xs font-bold text-slate-500 uppercase tracking-wide">Reservasi yang Tergusur</p>
+            <p className="text-xs font-bold text-slate-500 uppercase tracking-wide">
+              {kasus?.reservasi?.status === 'ditolak' ? 'Pengajuan yang Ditolak' : 'Reservasi yang Tergusur'}
+            </p>
             <div className="space-y-1 text-sm text-slate-700">
               <p className="font-semibold text-base text-red-700">{kasus?.reservasi?.lokasi?.nama || '-'}</p>
               <p className="text-xs text-slate-500">{fmtTgl(kasus?.reservasi?.mulai)}</p>
@@ -329,20 +331,22 @@ export default function Negosiasi() {
               )}
             </div>
             <span className="inline-block text-[10px] bg-red-100 text-red-700 border border-red-200 px-2 py-0.5 rounded-full font-bold">
-              TERGUSUR
+              {kasus?.reservasi?.status === 'ditolak' ? 'DITOLAK' : 'TERGUSUR'}
             </span>
           </div>
 
-          {/* Alasan Penggusuran */}
+          {/* Alasan Penggusuran / Penolakan */}
           <div className="bg-white/90 backdrop-blur-md rounded-xl border border-white/80 shadow-sm p-4">
-            <p className="text-xs font-bold text-slate-500 uppercase tracking-wide mb-2">Alasan Penggusuran</p>
+            <p className="text-xs font-bold text-slate-500 uppercase tracking-wide mb-2">
+              {kasus?.reservasi?.status === 'ditolak' ? 'Alasan Penolakan' : 'Alasan Penggusuran'}
+            </p>
             {kasus?.acara_kampus && (
               <p className="text-xs text-slate-500 mb-1">
                 Acara: <span className="font-medium text-slate-700">{kasus.acara_kampus?.nama || 'Acara Kampus'}</span>
               </p>
             )}
             <blockquote className="border-l-4 border-red-400 bg-red-50 pl-3 py-2 pr-2 rounded text-sm text-slate-700 italic">
-              {kasus?.alasan_penggusuran || 'Tidak ada keterangan tambahan.'}
+              {kasus?.alasan_penggusuran || kasus?.alasan || 'Tidak ada keterangan tambahan.'}
             </blockquote>
           </div>
 

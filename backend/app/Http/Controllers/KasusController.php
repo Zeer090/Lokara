@@ -22,6 +22,55 @@ use Illuminate\Support\Str;
 class KasusController extends Controller
 {
     /**
+     * POST /api/reservasi/{id}/konsultasi-ai
+     * Membuka atau mengambil ruang konsultasi/negosiasi AI untuk reservasi yang ditolak.
+     */
+    public function konsultasiPenolakan(Request $request, string $id): JsonResponse
+    {
+        $user = $request->user();
+        $reservasi = Reservasi::with('lokasi')->findOrFail($id);
+
+        if ($reservasi->pengguna_id !== $user->id) {
+            return response()->json(['galat' => 'Anda tidak memiliki hak akses terhadap reservasi ini.'], 403);
+        }
+
+        $kasus = KasusPenggusuran::where('reservasi_id', $reservasi->id)->first();
+
+        if (! $kasus) {
+            if ($reservasi->status !== 'ditolak') {
+                return response()->json(['galat' => 'Konsultasi AI ini khusus untuk pengajuan yang ditolak.'], 422);
+            }
+
+            $alasan = $reservasi->alasan_tolak ?: 'Pengajuan reservasi ditolak oleh pengelola.';
+            $namaLokasi = $reservasi->lokasi?->nama ?? 'lokasi pilihan Anda';
+
+            $kasus = DB::transaction(function () use ($user, $reservasi, $alasan, $namaLokasi) {
+                $k = KasusPenggusuran::create([
+                    'reservasi_id'       => $reservasi->id,
+                    'acara_id'           => null,
+                    'alasan'             => $alasan,
+                    'alasan_penggusuran' => $alasan,
+                    'dibuat_oleh'        => $user->id,
+                    'status'             => 'terbuka',
+                ]);
+
+                PesanNegosiasi::create([
+                    'kasus_id' => $k->id,
+                    'pengirim' => 'agent',
+                    'isi'      => "Halo {$user->nama}, pengajuan Anda (**{$reservasi->kode}**) di **{$namaLokasi}** ditolak dengan alasan: \"{$alasan}\".\n"
+                        . "Saya siap membantu mencarikan ruangan atau jadwal pengganti yang masih kosong. Sebutkan tanggal/jam yang Anda inginkan, atau ketik _\"carikan alternatif\"_.",
+                ]);
+
+                return $k;
+            });
+        }
+
+        return response()->json([
+            'kasus_id' => $kasus->id,
+        ]);
+    }
+
+    /**
      * GET /api/kasus/saya
      * Daftar kasus penggusuran milik pengguna yang login.
      */

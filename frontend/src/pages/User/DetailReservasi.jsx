@@ -155,20 +155,19 @@ const DetailReservasi = () => {
           </div>
           <button
             type="button"
-            onClick={() => {
-              const namaLokasi = reservasi.lokasi?.nama || 'lokasi tersebut';
-              const alasan = reservasi.alasan_tolak ? ` (alasan: ${reservasi.alasan_tolak})` : '';
-              window.dispatchEvent(
-                new CustomEvent('smartspace:open-assistant', {
-                  detail: {
-                    message: `Peminjaman saya (${reservasi.kode}) di ${namaLokasi} ditolak${alasan}. Kira-kira tempat atau jadwal lain yang kosong kapan ya?`,
-                  },
-                })
-              );
+            onClick={async () => {
+              try {
+                const res = await api.post(`/reservasi/${reservasi.id}/konsultasi-ai`);
+                if (res.data?.kasus_id) {
+                  navigate(`/app/negosiasi/${res.data.kasus_id}`);
+                }
+              } catch (err) {
+                toast.error(err.response?.data?.galat || 'Gagal membuka ruang konsultasi AI.');
+              }
             }}
             className="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold whitespace-nowrap transition shadow-xs"
           >
-            Konsultasi dengan AI
+            Konsultasi dengan AI →
           </button>
         </div>
       )}
