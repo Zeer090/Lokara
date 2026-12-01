@@ -277,7 +277,11 @@ class AkademikController extends Controller
             'items.*.jam_selesai'         => 'required|date_format:H:i',
         ]);
 
-        $defaultPeriod = AcademicPeriod::where('aktif', true)->first() ?? AcademicPeriod::first();
+        $todayStr = now('Asia/Jakarta')->toDateString();
+        $defaultPeriod = AcademicPeriod::where('tanggal_mulai', '<=', $todayStr)
+            ->where('tanggal_selesai', '>=', $todayStr)
+            ->first()
+            ?? AcademicPeriod::orderByDesc('tanggal_mulai')->first();
         $defaultProdi  = StudyProgram::first();
 
         $items = collect($request->input('items'))->map(function ($it) use ($defaultPeriod, $defaultProdi) {
