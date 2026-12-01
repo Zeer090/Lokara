@@ -117,6 +117,21 @@ const Layout = ({ children }) => {
     }
   };
 
+  const kirimPesanCepatRef = useRef(null);
+  kirimPesanCepatRef.current = kirimPesanCepat;
+
+  useEffect(() => {
+    const onOpenAssistant = (e) => {
+      setShowAssistant(true);
+      const pesan = e?.detail?.message;
+      if (pesan && typeof kirimPesanCepatRef.current === 'function') {
+        setTimeout(() => kirimPesanCepatRef.current(pesan), 180);
+      }
+    };
+    window.addEventListener('smartspace:open-assistant', onOpenAssistant);
+    return () => window.removeEventListener('smartspace:open-assistant', onOpenAssistant);
+  }, []);
+
   const handleKonfirmasiLaporan = async (msgIdx, payload) => {
     setChatMessages((prev) =>
       prev.map((m, i) => (i === msgIdx ? { ...m, laporanStatus: 'sending' } : m))

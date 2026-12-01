@@ -112,12 +112,33 @@ const Riwayat = () => {
                         </span>
                       </td>
                       <td className="p-3.5">
-                        <Link
-                          to={`/app/reservasi/${r.id}`}
-                          className="px-2.5 py-1 rounded bg-slate-100 hover:bg-blue-50 hover:text-blue-600 text-slate-700 text-xs font-medium transition"
-                        >
-                          Detail
-                        </Link>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <Link
+                            to={`/app/reservasi/${r.id}`}
+                            className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-blue-600 text-slate-700 text-xs font-medium transition"
+                          >
+                            Detail
+                          </Link>
+                          {statusKey === 'ditolak' && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const namaLokasi = r.lokasi?.nama || 'lokasi tersebut';
+                                const alasan = r.alasan_tolak ? ` (alasan: ${r.alasan_tolak})` : '';
+                                window.dispatchEvent(
+                                  new CustomEvent('smartspace:open-assistant', {
+                                    detail: {
+                                      message: `Peminjaman saya (${r.kode}) di ${namaLokasi} ditolak${alasan}. Kira-kira tempat atau jadwal lain yang kosong kapan ya?`,
+                                    },
+                                  })
+                                );
+                              }}
+                              className="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-xs transition whitespace-nowrap"
+                            >
+                              Konsultasi dengan AI
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );

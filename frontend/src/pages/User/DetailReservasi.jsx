@@ -130,6 +130,7 @@ const DetailReservasi = () => {
 
   const isDisetujui = reservasi.status?.toLowerCase() === 'disetujui';
   const isMenunggu = reservasi.status?.toLowerCase() === 'menunggu';
+  const isDitolak = reservasi.status?.toLowerCase() === 'ditolak';
   const isTergusur = reservasi.status?.toLowerCase() === 'tergusur' || reservasi.kasus_penggusuran;
   const isGedung = reservasi.lokasi?.jenis === 'gedung';
 
@@ -138,6 +139,39 @@ const DetailReservasi = () => {
       <Link to="/app/reservasi" className="text-slate-500 hover:text-slate-800 text-xs font-medium">
         ← Kembali ke Riwayat Reservasi
       </Link>
+
+      {/* Banner Konsultasi AI jika pengajuan ditolak */}
+      {isDitolak && (
+        <div className="p-4 bg-rose-50 border border-rose-200 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+          <div>
+            <p className="text-xs font-bold text-rose-800">
+              Pengajuan Ditolak
+            </p>
+            <p className="text-[11px] text-rose-700 mt-0.5">
+              {reservasi.alasan_tolak
+                ? `Alasan: ${reservasi.alasan_tolak}`
+                : 'Anda dapat berkonsultasi dengan Asisten AI untuk mencari jadwal atau ruangan pengganti.'}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              const namaLokasi = reservasi.lokasi?.nama || 'lokasi tersebut';
+              const alasan = reservasi.alasan_tolak ? ` (alasan: ${reservasi.alasan_tolak})` : '';
+              window.dispatchEvent(
+                new CustomEvent('smartspace:open-assistant', {
+                  detail: {
+                    message: `Peminjaman saya (${reservasi.kode}) di ${namaLokasi} ditolak${alasan}. Kira-kira tempat atau jadwal lain yang kosong kapan ya?`,
+                  },
+                })
+              );
+            }}
+            className="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold whitespace-nowrap transition shadow-xs"
+          >
+            Konsultasi dengan AI
+          </button>
+        </div>
+      )}
 
       {/* Banner Kasus Penggusuran jika jadwal bentrok dengan acara kampus */}
       {isTergusur && (
