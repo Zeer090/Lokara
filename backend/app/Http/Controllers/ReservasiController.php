@@ -26,6 +26,7 @@ class ReservasiController extends Controller
             'keperluan'       => 'required|string|max:1000',
             'jumlah_peserta'  => 'nullable|integer|min:1',
             'kebutuhan'       => 'nullable|array',
+            'kegiatan_ormawa' => 'nullable|boolean',
             'surat'           => 'nullable|file',
         ]);
 
@@ -37,7 +38,7 @@ class ReservasiController extends Controller
         return response()->json([
             'pesan'     => $reservasi->status === 'disetujui'
                 ? 'Reservasi ruangan berhasil disetujui otomatis.'
-                : 'Pengajuan reservasi gedung berhasil dikirim dan menunggu persetujuan pengelola.',
+                : 'Pengajuan reservasi berhasil dikirim dan menunggu persetujuan pengelola.',
             'reservasi' => $this->formatReservasi($reservasi),
         ], 201);
     }

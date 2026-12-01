@@ -67,6 +67,22 @@ class LaporanFasilitasController extends Controller
     }
 
     /**
+     * GET /api/laporan-fasilitas/saya
+     * Daftar laporan kerusakan fasilitas yang pernah dikirim oleh pengguna yang login.
+     */
+    public function indexSaya(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        $daftar = LaporanFasilitas::with(['lokasi:id,nama,jenis'])
+            ->where('pelapor_id', $user->id)
+            ->orderBy('dibuat_pada', 'desc')
+            ->paginate(20);
+
+        return response()->json($daftar);
+    }
+
+    /**
      * GET /api/pengelola/laporan-fasilitas
      * Daftar laporan fasilitas gedung yang dikelola oleh pengelola gedung.
      */

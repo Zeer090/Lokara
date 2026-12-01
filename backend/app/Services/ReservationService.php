@@ -72,7 +72,9 @@ class ReservationService
     }
 
     /**
-     * Alur 1: Ruangan otomatis tanpa surat.
+     * Alur 1: Ruangan.
+     * - Non-Ormawa: otomatis disetujui tanpa surat, langsung kunci slot.
+     * - Kegiatan Ormawa: wajib unggah surat PDF, menunggu persetujuan pengelola.
      */
     protected function prosesReservasiRuangan(
         Pengguna $user,
@@ -83,9 +85,45 @@ class ReservationService
         ?int $jumlahPeserta,
         ?UploadedFile $fileSurat
     ): Reservasi {
-        // NON-NEGOTIABLE: Ruangan yang menyertakan surat wajib ditolak HTTP 422!
+        $isOrmawa = filter_var($data['kegiatan_ormawa'] ?? false, FILTER_VALIDATE_BOOLEAN);
+
+        if ($isOrmawa) {
+            if ($fileSurat === null) {
+                throw new HttpException(422, 'Reservasi ruangan untuk Event Kegiatan wajib mengunggah berkas surat permohonan format PDF.');
+            }
+            $this->documentService->validatePdfUpload($fileSurat);
+
+            return DB::transaction(function () use ($user, $lokasi, $data, $mulai, $selesai, $jumlahPeserta, $fileSurat) {
+                // Pastikan slot akademik/terkunci tidak bentrok sebelum masuk antrean persetujuan
+                $this->checkAcademicScheduleConflict($lokasi->id, $mulai, $selesai);
+
+                $surat = $this->simpanSuratPdf($user, $fileSurat);
+                $kode = $this->generateKodeReservasi();
+
+                $reservasi = Reservasi::create([
+                    'kode'              => $kode,
+                    'pengguna_id'       => $user->id,
+                    'lokasi_id'         => $lokasi->id,
+                    'surat_id'          => $surat->id,
+                    'keperluan'         => $data['keperluan'],
+                    'kebutuhan'         => $data['kebutuhan'] ?? [],
+                    'mulai'             => $mulai,
+                    'selesai'           => $selesai,
+                    'status'            => 'menunggu',
+                    'jenis_penggunaan'  => 'event_kegiatan',
+                    'alur_persetujuan'  => 'manual',
+                    'jumlah_peserta'    => $jumlahPeserta,
+                ]);
+
+                $this->kirimNotifikasiPengajuanBaru($user, $lokasi, $reservasi, 'Pengajuan Reservasi Ruangan (Event Kegiatan)');
+
+                return $reservasi->load(['lokasi', 'surat']);
+            });
+        }
+
+        // Rutin: tidak memerlukan surat & langsung disetujui otomatis
         if ($fileSurat !== null) {
-            throw new HttpException(422, 'Reservasi ruangan tidak memerlukan surat.');
+            throw new HttpException(422, 'Reservasi ruangan untuk kegiatan Rutin tidak memerlukan surat.');
         }
 
         return DB::transaction(function () use ($user, $lokasi, $data, $mulai, $selesai, $jumlahPeserta) {
@@ -162,19 +200,7 @@ class ReservationService
 
         return DB::transaction(function () use ($user, $lokasi, $data, $mulai, $selesai, $jumlahPeserta, $fileSurat) {
             // 1. Simpan berkas surat di storage privat
-            $namaAsli = $fileSurat->getClientOriginalName();
-            $ukuranByte = $fileSurat->getSize();
-            $filename = 'surat_' . Str::uuid() . '.pdf';
-            $pathBerkas = 'surat/' . date('Y') . '/' . $filename;
-
-            $fileSurat->storeAs('private/surat/' . date('Y'), $filename, 'local');
-
-            $surat = Surat::create([
-                'pengguna_id' => $user->id,
-                'nama_asli'   => $namaAsli,
-                'path_berkas' => $pathBerkas,
-                'ukuran_byte' => $ukuranByte,
-            ]);
+            $surat = $this->simpanSuratPdf($user, $fileSurat);
 
             // 2. Simpan reservasi dengan status 'menunggu'
             $kode = $this->generateKodeReservasi();
@@ -195,32 +221,59 @@ class ReservationService
             ]);
 
             // 3. Notifikasi kepada pengelola gedung yang bertugas
-            $pengelolaList = PengelolaLokasi::where('lokasi_id', $lokasi->id)->pluck('pengguna_id');
-
-            if ($pengelolaList->isNotEmpty()) {
-                foreach ($pengelolaList as $pengelolaId) {
-                    Notifikasi::create([
-                        'pengguna_id' => $pengelolaId,
-                        'judul'       => 'Pengajuan Reservasi Gedung Baru',
-                        'isi'         => "Ada pengajuan baru untuk {$lokasi->nama} ({$kode}) oleh {$user->nama}.",
-                        'tautan'      => "/pengelola/pengajuan/{$reservasi->id}",
-                    ]);
-                }
-            } else {
-                // Jika gedung belum memiliki pengelola, beri notifikasi ke semua pengelola sistem
-                $sistemList = Pengguna::where('peran', 'pengelola_sistem')->pluck('id');
-                foreach ($sistemList as $sistemId) {
-                    Notifikasi::create([
-                        'pengguna_id' => $sistemId,
-                        'judul'       => 'Reservasi Menunggu pada Gedung Tanpa Pengelola',
-                        'isi'         => "Pengajuan {$kode} berada di {$lokasi->nama} yang belum memiliki pengelola gedung.",
-                        'tautan'      => '/sistem/gedung-tanpa-pengelola',
-                    ]);
-                }
-            }
+            $this->kirimNotifikasiPengajuanBaru($user, $lokasi, $reservasi, 'Pengajuan Reservasi Gedung Baru');
 
             return $reservasi->load(['lokasi', 'surat']);
         });
+    }
+
+    /**
+     * Simpan berkas surat PDF ke storage privat dan buat record Surat.
+     */
+    protected function simpanSuratPdf(Pengguna $user, UploadedFile $fileSurat): Surat
+    {
+        $namaAsli = $fileSurat->getClientOriginalName();
+        $ukuranByte = $fileSurat->getSize();
+        $filename = 'surat_' . Str::uuid() . '.pdf';
+        $pathBerkas = 'surat/' . date('Y') . '/' . $filename;
+
+        $fileSurat->storeAs('private/surat/' . date('Y'), $filename, 'local');
+
+        return Surat::create([
+            'pengguna_id' => $user->id,
+            'nama_asli'   => $namaAsli,
+            'path_berkas' => $pathBerkas,
+            'ukuran_byte' => $ukuranByte,
+        ]);
+    }
+
+    /**
+     * Kirim notifikasi pengajuan baru ke pengelola lokasi atau pengelola sistem.
+     */
+    protected function kirimNotifikasiPengajuanBaru(Pengguna $user, Lokasi $lokasi, Reservasi $reservasi, string $judul): void
+    {
+        $pengelolaList = PengelolaLokasi::where('lokasi_id', $lokasi->id)->pluck('pengguna_id');
+
+        if ($pengelolaList->isNotEmpty()) {
+            foreach ($pengelolaList as $pengelolaId) {
+                Notifikasi::create([
+                    'pengguna_id' => $pengelolaId,
+                    'judul'       => $judul,
+                    'isi'         => "Ada pengajuan baru untuk {$lokasi->nama} ({$reservasi->kode}) oleh {$user->nama}.",
+                    'tautan'      => "/pengelola/pengajuan/{$reservasi->id}",
+                ]);
+            }
+        } else {
+            $sistemList = Pengguna::where('peran', 'pengelola_sistem')->pluck('id');
+            foreach ($sistemList as $sistemId) {
+                Notifikasi::create([
+                    'pengguna_id' => $sistemId,
+                    'judul'       => 'Reservasi Menunggu pada Lokasi Tanpa Pengelola',
+                    'isi'         => "Pengajuan {$reservasi->kode} berada di {$lokasi->nama} yang belum memiliki pengelola.",
+                    'tautan'      => '/sistem/gedung-tanpa-pengelola',
+                ]);
+            }
+        }
     }
 
     /**

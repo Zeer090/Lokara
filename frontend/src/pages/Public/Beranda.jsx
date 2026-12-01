@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'motion/react';
@@ -168,6 +168,19 @@ export default function Beranda() {
   const [selectedDate, setSelectedDate] = useState(todayStr);
   const [filterJenis, setFilterJenis] = useState('semua'); // 'semua' | 'gedung' | 'ruangan'
   const [filterStatus, setFilterStatus] = useState('semua'); // 'semua' | 'kosong' | 'terisi'
+  const [techFontSize, setTechFontSize] = useState(() =>
+    typeof window !== 'undefined'
+      ? Math.min(76, Math.max(28, Math.round(window.innerWidth * 0.045)))
+      : 64
+  );
+
+  useEffect(() => {
+    const onResize = () => {
+      setTechFontSize(Math.min(76, Math.max(28, Math.round(window.innerWidth * 0.045))));
+    };
+    window.addEventListener('resize', onResize, { passive: true });
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
 
   // Hitung bulan untuk query kalender (YYYY-MM)
   const currentMonth = useMemo(() => {
@@ -342,11 +355,11 @@ export default function Beranda() {
           src="/hero-campus.jpg"
           alt="Gedung & Auditorium Kampus Cerdas POLINELA"
           title={
-            <div className="w-full max-w-4xl h-44 sm:h-60">
+            <div className="w-[46vw] max-w-2xl h-32 sm:h-44 mx-auto">
               <TechText
                 text="SMARTSPACE AI"
                 fontWeight={700}
-                fontSize={120}
+                fontSize={techFontSize}
                 color="#ffffff"
                 accentColor="#60a5fa"
                 reveal="letter"

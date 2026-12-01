@@ -66,6 +66,7 @@ const Ajukan = () => {
   const [jamSelesai, setJamSelesai] = useState('15:00');
   const [peserta, setPeserta] = useState('');
   const [tujuan, setTujuan] = useState('');
+  const [kegiatanOrmawa, setKegiatanOrmawa] = useState(false);
   const [fileSurat, setFileSurat] = useState(null);
   const [modeSurat, setModeSurat] = useState('pdf'); // 'pdf' | 'scan'
   const [camScannerOpen, setCamScannerOpen] = useState(false);
@@ -151,6 +152,9 @@ const Ajukan = () => {
   const handlePilihTipe = (tipe) => {
     setTipePeminjaman(tipe);
     setLokasiId('');
+    setKegiatanOrmawa(false);
+    setFileSurat(null);
+    setCamPreviewUrl('');
     setErrorMsg('');
     if (tipe === 'gedung') {
       const s = SESI_JADWAL[sesiAktif];
@@ -194,8 +198,14 @@ const Ajukan = () => {
       return;
     }
 
-    if (tipePeminjaman === 'gedung' && !fileSurat) {
-      setErrorMsg('Peminjaman gedung wajib mengunggah surat permohonan resmi dalam format PDF.');
+    const perluSurat = tipePeminjaman === 'gedung' || (tipePeminjaman === 'ruangan' && kegiatanOrmawa);
+
+    if (perluSurat && !fileSurat) {
+      setErrorMsg(
+        tipePeminjaman === 'gedung'
+          ? 'Peminjaman gedung wajib mengunggah surat permohonan resmi dalam format PDF.'
+          : 'Peminjaman ruangan untuk Event Kegiatan wajib mengunggah surat permohonan resmi dalam format PDF.'
+      );
       return;
     }
 
@@ -207,10 +217,11 @@ const Ajukan = () => {
       formData.append('mulai', `${tanggal} ${jamMulai}:00`);
       formData.append('selesai', `${tanggal} ${jamSelesai}:00`);
       formData.append('keperluan', tujuan);
+      formData.append('kegiatan_ormawa', tipePeminjaman === 'ruangan' && kegiatanOrmawa ? '1' : '0');
       if (peserta) {
         formData.append('jumlah_peserta', peserta);
       }
-      if (fileSurat && tipePeminjaman === 'gedung') {
+      if (fileSurat && perluSurat) {
         formData.append('surat', fileSurat);
       }
 
@@ -238,7 +249,11 @@ const Ajukan = () => {
       <div className="max-w-lg mx-auto mt-14 p-8 bg-white/90 backdrop-blur-md rounded-2xl shadow-sm border border-white/80 text-center">
         <div className="text-5xl mb-4">{isApproved ? '' : ''}</div>
         <h2 className="text-2xl font-bold text-slate-800 mb-2">
-          {isApproved ? 'Ruangan Berhasil Dipesan!' : 'Pengajuan Gedung Terkirim!'}
+          {isApproved
+            ? 'Ruangan Berhasil Dipesan!'
+            : tipePeminjaman === 'ruangan'
+            ? 'Pengajuan Event Kegiatan Terkirim!'
+            : 'Pengajuan Gedung Terkirim!'}
         </h2>
         <p className="text-sm text-slate-600 mb-6 leading-relaxed">
           {hasilSukses.pesan}
@@ -312,7 +327,7 @@ const Ajukan = () => {
         >
           <div>
             <h3 className="font-bold text-sm">Peminjaman Ruangan</h3>
-            <p className="text-[11px] text-slate-500">Kelas / Lab / Seminar, tanpa surat, instan ACC</p>
+            <p className="text-[11px] text-slate-500">Kelas / Lab / Seminar — Rutin (tanpa surat) atau Event Kegiatan (wajib surat)</p>
           </div>
         </motion.button>
       </div>
@@ -525,7 +540,7 @@ Waktu Peminjaman Ruangan (Bebas) <span className="text-rose-500">*</span>
           {/* Estimasi Peserta */}
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              Estimasi Jumlah Peserta <span className="text-slate-400 font-normal">(opsional)</span>
+              Estimasi Jumlah Peserta
             </label>
             <input
               type="number"
@@ -552,12 +567,63 @@ Waktu Peminjaman Ruangan (Bebas) <span className="text-rose-500">*</span>
             />
           </div>
 
-          {/* Lampiran Surat PDF / Scan Kamera -> PDF (HANYA MUNCUL DI TAB GEDUNG) */}
-          {tipePeminjaman === 'gedung' ? (
+          {/* Pilihan Jenis Penggunaan: Rutin / Event Kegiatan (KHUSUS PEMINJAMAN RUANGAN) */}
+          {tipePeminjaman === 'ruangan' && (
+            <div className="space-y-2">
+              <label className="block text-xs font-semibold text-slate-700">
+                Jenis Penggunaan Ruangan <span className="text-rose-500">*</span>
+              </label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setKegiatanOrmawa(false);
+                    setFileSurat(null);
+                    setCamPreviewUrl('');
+                    setErrorMsg('');
+                  }}
+                  className={`p-3 rounded-xl border text-left transition ${
+                    !kegiatanOrmawa
+                      ? 'bg-blue-50 border-blue-400 ring-1 ring-blue-300'
+                      : 'bg-white border-slate-200 hover:bg-slate-50'
+                  }`}
+                >
+                  <p className={`text-xs font-bold ${!kegiatanOrmawa ? 'text-blue-900' : 'text-slate-800'}`}>
+                    Rutin
+                  </p>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    Kuliah pengganti / kegiatan rutin — tanpa surat, langsung ACC
+                  </p>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setKegiatanOrmawa(true);
+                    setErrorMsg('');
+                  }}
+                  className={`p-3 rounded-xl border text-left transition ${
+                    kegiatanOrmawa
+                      ? 'bg-blue-50 border-blue-400 ring-1 ring-blue-300'
+                      : 'bg-white border-slate-200 hover:bg-slate-50'
+                  }`}
+                >
+                  <p className={`text-xs font-bold ${kegiatanOrmawa ? 'text-blue-900' : 'text-slate-800'}`}>
+                    Event Kegiatan
+                  </p>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    Kegiatan Ormawa / acara khusus — wajib unggah / scan surat PDF
+                  </p>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Lampiran Surat PDF / Scan Kamera -> PDF (GEDUNG atau RUANGAN EVENT KEGIATAN) */}
+          {(tipePeminjaman === 'gedung' || kegiatanOrmawa) ? (
             <div className="p-4 bg-blue-50/50 border border-blue-200 rounded-2xl space-y-3">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <label className="block text-xs font-bold text-blue-950">
-                  Surat Permohonan Resmi (Format PDF, Maks. 5 MB) <span className="text-rose-500">*</span>
+                  Surat Permohonan Resmi {tipePeminjaman === 'ruangan' ? '(Event Kegiatan) ' : ''}(Format PDF, Maks. 5 MB) <span className="text-rose-500">*</span>
                 </label>
                 <div className="inline-flex flex-wrap bg-blue-100/80 p-0.5 rounded-lg text-[11px] font-semibold gap-0.5">
                   <button
@@ -590,7 +656,7 @@ Waktu Peminjaman Ruangan (Bebas) <span className="text-rose-500">*</span>
                       setFileSurat(e.target.files[0] || null);
                       setCamPreviewUrl('');
                     }}
-                    className="block w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-purple-100 file:text-blue-700 hover:file:bg-purple-200"
+                    className="block w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-100 file:text-blue-700 hover:file:bg-blue-200"
                   />
                   <p className="text-[11px] text-blue-700">Surat akan diperiksa oleh Pengelola sebelum persetujuan diterbitkan.</p>
                 </div>
@@ -634,23 +700,21 @@ Waktu Peminjaman Ruangan (Bebas) <span className="text-rose-500">*</span>
             </div>
           ) : (
             <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/60 text-[11px] text-slate-500 flex items-center gap-2">
-              <span>Peminjaman ruangan tidak mewajibkan surat izin dinas. Form langsung siap diproses.</span>
+              <span>Peminjaman ruangan untuk kegiatan Rutin tidak memerlukan surat izin dinas. Form langsung siap diproses otomatis.</span>
             </div>
           )}
 
           <button
             type="submit"
             disabled={loading || !lokasiId}
-            className={`w-full py-3 rounded-xl transition shadow-sm text-sm font-semibold text-white ${
-              tipePeminjaman === 'gedung'
-                ? 'bg-blue-600 hover:bg-blue-700 disabled:bg-purple-300'
-                : 'bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300'
-            }`}
+            className="w-full py-3 rounded-xl transition shadow-sm text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300"
           >
             {loading
               ? 'Memproses...'
               : tipePeminjaman === 'gedung'
               ? 'Kirim Permohonan Gedung ke Pengelola'
+              : kegiatanOrmawa
+              ? 'Kirim Permohonan Event Kegiatan ke Pengelola'
               : 'Pesan Ruangan Sekarang (Otomatis Disetujui)'}
           </button>
         </form>

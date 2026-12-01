@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../../api/klien.js';
-import TombolChatAdmin from '../../components/TombolChatAdmin.jsx';
 import PageWrapper from '../../components/PageWrapper.jsx';
 import { useToast } from '../../components/Toast.jsx';
 
@@ -486,7 +486,32 @@ export default function AturJadwal() {
                           )}
                         </td>
                         <td className="py-3 px-4">
-                          <TombolChatAdmin kasusId={kasus.id} />
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Link
+                              to={`/pengelola/kasus/${kasus.id}`}
+                              className="inline-flex items-center px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold shadow-xs transition"
+                            >
+                              Detail Kasus
+                            </Link>
+                            {kasus.no_hp_pemohon && (() => {
+                              const raw = String(kasus.no_hp_pemohon).replace(/[^0-9]/g, '');
+                              const waNum = raw.startsWith('0') ? `62${raw.slice(1)}` : raw;
+                              if (!waNum) return null;
+                              const teks = encodeURIComponent(
+                                `Halo ${kasus.pemohon || 'Pemohon'}, terkait reservasi ${kasus.kode_reservasi || ''} di ${kasus.gedung || 'gedung kampus'} yang mengalami penyesuaian jadwal, mohon cek opsi jadwal pengganti di SMARTSPACE. Terima kasih.`
+                              );
+                              return (
+                                <a
+                                  href={`https://wa.me/${waNum}?text=${teks}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold shadow-xs transition"
+                                >
+                                  Chat Pemohon (WA)
+                                </a>
+                              );
+                            })()}
+                          </div>
                         </td>
                       </tr>
                     );

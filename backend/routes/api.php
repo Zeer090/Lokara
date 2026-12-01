@@ -85,6 +85,9 @@ Route::middleware(['auth:sanctum', 'peran:pengguna'])->group(function () {
     Route::post('kasus/{id}/pilih-usulan', [KasusController::class, 'pilihUsulan']);
     Route::post('kasus/{id}/ajukan-ulang', [KasusController::class, 'ajukanUlang']);
     Route::get('kasus/{id}/tautan-wa',   [KasusController::class, 'tautanWa']);
+
+    // Riwayat Laporan Fasilitas Saya
+    Route::get('laporan-fasilitas/saya', [LaporanFasilitasController::class, 'indexSaya']);
 });
 
 // ── 8. Pengelola Gedung (pengelola_gedung) ──────────────────────────────────

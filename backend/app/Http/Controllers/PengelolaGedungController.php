@@ -414,6 +414,7 @@ class PengelolaGedungController extends Controller
                     'kode_reservasi'   => $k->reservasi?->kode,
                     'gedung'           => $k->reservasi?->lokasi?->nama,
                     'pemohon'          => $k->reservasi?->pengguna?->nama,
+                    'no_hp_pemohon'    => $k->reservasi?->pengguna?->no_hp,
                     'organisasi'       => $k->reservasi?->pengguna?->organisasi,
                     'mulai_tergusur'   => $k->reservasi?->mulai?->toIso8601String(),
                     'dibuat_pada'      => $k->dibuat_pada->toIso8601String(),

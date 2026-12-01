@@ -18,6 +18,7 @@ import Riwayat from './pages/User/Riwayat.jsx';
 import DetailReservasi from './pages/User/DetailReservasi.jsx';
 import Negosiasi from './pages/User/Negosiasi.jsx';
 import Notifikasi from './pages/User/Notifikasi.jsx';
+import LaporFasilitas from './pages/User/LaporFasilitas.jsx';
 
 // Pengelola Gedung Pages
 import PengelolaDashboard from './pages/Pengelola/Dashboard.jsx';
@@ -95,6 +96,7 @@ const App = () => {
           <Route path="/app/reservasi/:id" element={<DetailReservasi />} />
           <Route path="/app/negosiasi/:kasusId" element={<Negosiasi />} />
           <Route path="/app/notifikasi" element={<Notifikasi />} />
+          <Route path="/app/lapor-fasilitas" element={<LaporFasilitas />} />
         </Route>
 
         {/* Role: Pengelola Gedung (/pengelola/...) */}
