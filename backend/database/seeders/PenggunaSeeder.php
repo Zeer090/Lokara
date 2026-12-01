@@ -35,6 +35,13 @@ class PenggunaSeeder extends Seeder
                 'organisasi' => 'HMJ Informatika',
                 'password' => 'Pengguna2026!',
             ],
+            [
+                'email' => 'akademik@kampus.ac.id',
+                'nama' => 'Staf Bagian Akademik (BAAK)',
+                'peran' => 'akademik',
+                'organisasi' => 'Bagian Akademik & Kemahasiswaan (BAAK)',
+                'password' => 'Akademik2026!',
+            ],
         ];
 
         foreach ($daftar as $akun) {
