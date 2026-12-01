@@ -16,7 +16,7 @@ import Magnet from '../../components/Magnet.jsx';
 import AnimatedContent from '../../components/AnimatedContent.jsx';
 import ChromaGrid from '../../components/ChromaGrid.jsx';
 import ClickSpark from '../../components/ClickSpark.jsx';
-import LightBackground from '../../components/LightBackground.jsx';
+import { MotionGrid } from '../../components/ui/motion-grid.jsx';
 import CloudShader from '../../components/CloudShader.jsx';
 import { ParallaxLayer, SectionBridge } from '../../components/ParallaxHelpers.jsx';
 
@@ -477,7 +477,7 @@ export default function Beranda() {
         </ScrollExpand>
         </div>
 
-        {/* Atmospheric Wave + Blur Bridge dari Hero (CloudShader) ke Section 1 (#fbfcfe) */}
+        {/* Atmospheric Wave + Blur Bridge dari Hero (POLINELA) menyatu tanpa garis ke MotionGrid (#eef2f6) */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 bottom-0 h-44 z-30 overflow-hidden"
@@ -490,32 +490,45 @@ export default function Beranda() {
               maskImage: 'linear-gradient(to bottom, transparent 0%, black 65%, black 100%)',
               WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, black 65%, black 100%)',
               background:
-                'linear-gradient(to bottom, rgba(251, 252, 254, 0) 0%, rgba(219, 234, 254, 0.45) 55%, rgba(251, 252, 254, 0.92) 100%)',
+                'linear-gradient(to bottom, rgba(238, 242, 246, 0) 0%, rgba(238, 242, 246, 0.48) 55%, rgba(238, 242, 246, 0.96) 100%)',
             }}
           />
           <svg
             viewBox="0 0 1440 120"
             preserveAspectRatio="none"
             className="absolute inset-x-0 bottom-0 w-full h-24"
+            style={{ filter: 'blur(5px)' }}
           >
             <path
               d="M0,44 C320,108 640,8 960,64 C1180,102 1340,42 1440,56 L1440,120 L0,120 Z"
-              fill="#fbfcfe"
-              fillOpacity="0.55"
+              fill="#eef2f6"
+              fillOpacity="0.6"
             />
             <path
               d="M0,76 C360,24 720,114 1080,62 C1260,36 1360,72 1440,64 L1440,120 L0,120 Z"
-              fill="#fbfcfe"
+              fill="#eef2f6"
             />
           </svg>
+          {/* Feather penutup agar tepi paling bawah 100% menyatu ke #eef2f6 tanpa garis blur */}
+          <div
+            className="absolute inset-x-0 bottom-0 h-6"
+            style={{
+              background: 'linear-gradient(to bottom, rgba(238, 242, 246, 0) 0%, #eef2f6 100%)',
+            }}
+          />
         </div>
       </section>
 
-      {/* SECTION 1: INTERACTIVE CALENDAR & AVAILABILITY SEARCH — Clean White Architectural Grid + Parallax */}
-      <div className="relative py-14 overflow-hidden bg-[#fbfcfe]">
-        <ParallaxLayer offset={-32} className="pointer-events-none absolute -inset-y-12 inset-x-0 z-0">
-          <LightBackground className="h-full w-full relative" />
-        </ParallaxLayer>
+      {/* SECTION 1: INTERACTIVE CALENDAR & AVAILABILITY SEARCH — MotionGrid (Muted Off-White #eef2f6 + Teal Glow Atas & Bawah) */}
+      <MotionGrid
+        speed="14s"
+        opacity={0.14}
+        enableGlow={true}
+        lineColor="20, 184, 166"
+        backgroundColor="#eef2f6"
+        glowGradient="radial-gradient(115% 50% at 50% 0%, rgba(20, 184, 166, 0.24) 0%, transparent 72%), radial-gradient(115% 50% at 50% 100%, rgba(20, 184, 166, 0.24) 0%, transparent 72%)"
+        className="relative py-14"
+      >
         <section id="cek-jadwal" className="px-4 sm:px-6 max-w-6xl mx-auto relative z-20">
         <ParallaxLayer offset={22}>
         <AnimatedContent distance={40} direction="vertical" delay={0.05} duration={0.55} initialOpacity={0} animateOpacity scale={1} threshold={0.01} once={false}>
@@ -892,14 +905,17 @@ Waktu Terpakai:
         </AnimatedContent>
         </ParallaxLayer>
         </section>
-      </div>
+      </MotionGrid>
 
-      {/* Bridge Section 1 (#fbfcfe) -> Section 2 (#eff6ff) */}
-      <SectionBridge
-        fromColor="#fbfcfe"
-        toColor="#eff6ff"
-        midColor="rgba(191, 219, 254, 0.35)"
-      />
+      {/* Bridge Section 1 (#eef2f6) -> Section 2 (#eff6ff) dengan efek wave & blur lembut */}
+      <div className="relative">
+        <SectionBridge
+          fromColor="#eef2f6"
+          toColor="#eff6ff"
+          midColor="rgba(20, 184, 166, 0.14)"
+          className="[&_svg]:blur-[5px]"
+        />
+      </div>
 
       {/* SECTION 2: Lokasi Section (Daftar Gedung Utama) — Soft Sky-Indigo Architectural Band + Parallax */}
       <section className="relative z-10 py-18 px-6 overflow-hidden bg-gradient-to-b from-[#eff6ff] via-[#e4edfc] to-[#eef2ff]">
