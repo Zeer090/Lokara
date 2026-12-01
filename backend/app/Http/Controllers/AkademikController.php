@@ -284,8 +284,12 @@ class AkademikController extends Controller
             ?? AcademicPeriod::orderByDesc('tanggal_mulai')->first();
         $defaultProdi  = StudyProgram::first();
 
+        if (! $defaultPeriod) {
+            return response()->json(['galat' => 'Belum ada data Periode Akademik di sistem.'], 422);
+        }
+
         $items = collect($request->input('items'))->map(function ($it) use ($defaultPeriod, $defaultProdi) {
-            $it['academic_period_id'] = $it['academic_period_id'] ?? $defaultPeriod?->id;
+            $it['academic_period_id'] = $it['academic_period_id'] ?? $defaultPeriod->id;
             $it['study_program_id']   = $it['study_program_id'] ?? $defaultProdi?->id;
             $it['kode_mk']            = !empty($it['kode_mk']) ? $it['kode_mk'] : 'MK-UMUM';
             $it['kelas']              = !empty($it['kelas']) ? $it['kelas'] : 'A';
@@ -299,30 +303,45 @@ class AkademikController extends Controller
 
         DB::transaction(function () use ($items, $user, &$jumlahTersimpan) {
             // Kelompokkan berdasarkan kombinasi periode + prodi yang terdeteksi dari hasil scan
-            $grup = collect($items)->groupBy(fn ($it) => $it['academic_period_id'] . '|' . $it['study_program_id']);
+            $grup = collect($items)->groupBy(fn ($it) => $it['academic_period_id'] . '|' . ($it['study_program_id'] ?? ''));
+            $now = now();
 
             foreach ($grup as $key => $barisProdi) {
-                [$periodId, $programId] = explode('|', $key);
+                [$periodId, $programIdRaw] = explode('|', $key);
+                $programId = $programIdRaw !== '' ? $programIdRaw : null;
                 $deptId = $barisProdi->first()['department_id']
-                    ?? StudyProgram::find($programId)?->department_id;
+                    ?? ($programId ? StudyProgram::find($programId)?->department_id : null);
 
-                $upload = AcademicScheduleUpload::create([
+                AcademicScheduleUpload::create([
                     'academic_period_id'  => $periodId,
                     'department_id'       => $deptId,
                     'study_program_id'    => $programId,
                     'uploaded_by_user_id' => $user->id,
-                    'file_path'           => 'ai_scan_' . now()->format('YmdHis'),
+                    'file_path'           => 'ai_scan_' . $now->format('YmdHis'),
                     'status'              => 'active',
                 ]);
 
                 // Nonaktifkan jadwal aktif sebelumnya untuk periode + prodi yang sama
-                AcademicSchedule::where('academic_period_id', $periodId)
-                    ->where('study_program_id', $programId)
-                    ->where('aktif', true)
-                    ->update(['aktif' => false]);
+                $deactQuery = AcademicSchedule::where('academic_period_id', $periodId)
+                    ->where('aktif', true);
+                if ($programId !== null) {
+                    $deactQuery->where('study_program_id', $programId);
+                } else {
+                    $deactQuery->whereNull('study_program_id');
+                }
+                $deactQuery->update(['aktif' => false]);
 
                 $insertRows = [];
                 foreach ($barisProdi as $row) {
+                    // Pastikan tidak bentrok dengan unique_active_schedule_per_period dari prodi lain
+                    AcademicSchedule::where('academic_period_id', $periodId)
+                        ->where('lokasi_id', $row['lokasi_id'])
+                        ->where('hari', $row['hari'])
+                        ->where('jam_mulai', $row['jam_mulai'])
+                        ->where('jam_selesai', $row['jam_selesai'])
+                        ->where('aktif', true)
+                        ->update(['aktif' => false]);
+
                     $insertRows[] = [
                         'id'                 => (string) Str::uuid(),
                         'academic_period_id' => $periodId,
@@ -337,6 +356,8 @@ class AkademikController extends Controller
                         'jam_selesai'        => $row['jam_selesai'],
                         'lokasi_id'          => $row['lokasi_id'],
                         'aktif'              => true,
+                        'created_at'         => $now,
+                        'updated_at'         => $now,
                     ];
                 }
 
