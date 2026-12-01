@@ -263,21 +263,32 @@ class AkademikController extends Controller
     {
         $request->validate([
             'items'                       => 'required|array|min:1',
-            'items.*.academic_period_id'  => 'required|uuid|exists:academic_periods,id',
-            'items.*.study_program_id'    => 'required|uuid|exists:study_programs,id',
+            'items.*.academic_period_id'  => 'nullable|uuid|exists:academic_periods,id',
+            'items.*.study_program_id'    => 'nullable|uuid|exists:study_programs,id',
             'items.*.department_id'       => 'nullable|uuid|exists:departments,id',
             'items.*.lokasi_id'           => 'required|uuid|exists:lokasi,id',
             'items.*.nama_mata_kuliah'    => 'required|string|max:200',
-            'items.*.kode_mk'             => 'required|string|max:50',
-            'items.*.kelas'               => 'required|string|max:20',
-            'items.*.program_studi'       => 'required|string|max:120',
-            'items.*.nama_dosen'          => 'required|string|max:120',
+            'items.*.kode_mk'             => 'nullable|string|max:50',
+            'items.*.kelas'               => 'nullable|string|max:20',
+            'items.*.program_studi'       => 'nullable|string|max:120',
+            'items.*.nama_dosen'          => 'nullable|string|max:120',
             'items.*.hari'                => 'required|in:senin,selasa,rabu,kamis,jumat,sabtu,minggu',
             'items.*.jam_mulai'           => 'required|date_format:H:i',
             'items.*.jam_selesai'         => 'required|date_format:H:i',
         ]);
 
-        $items = $request->input('items');
+        $defaultPeriod = AcademicPeriod::where('aktif', true)->first() ?? AcademicPeriod::first();
+        $defaultProdi  = StudyProgram::first();
+
+        $items = collect($request->input('items'))->map(function ($it) use ($defaultPeriod, $defaultProdi) {
+            $it['academic_period_id'] = $it['academic_period_id'] ?? $defaultPeriod?->id;
+            $it['study_program_id']   = $it['study_program_id'] ?? $defaultProdi?->id;
+            $it['kode_mk']            = !empty($it['kode_mk']) ? $it['kode_mk'] : 'MK-UMUM';
+            $it['kelas']              = !empty($it['kelas']) ? $it['kelas'] : 'A';
+            $it['program_studi']      = !empty($it['program_studi']) ? $it['program_studi'] : ($defaultProdi?->nama ?? 'Umum');
+            $it['nama_dosen']         = !empty($it['nama_dosen']) ? $it['nama_dosen'] : 'Dosen Pengampu';
+            return $it;
+        })->all();
         $user  = $request->user();
 
         $jumlahTersimpan = 0;

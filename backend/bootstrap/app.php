@@ -30,8 +30,21 @@ $app = Application::configure(basePath: dirname(__DIR__))
     ->withExceptions(function (Exceptions $exceptions) {
         $exceptions->render(function (ValidationException $e, Request $request) {
             if ($request->is('api/*') || $request->wantsJson()) {
-                $pesan = collect($e->errors())->flatten()->first()
+                $errors = $e->errors();
+                $firstKey = array_key_first($errors);
+                $pesan = collect($errors)->flatten()->first()
                     ?? 'Data yang dikirim tidak valid.';
+
+                if (str_starts_with($pesan, 'validation.')) {
+                    $label = $firstKey ? str_replace(['items.*.', '_', '.'], ['', ' ', ' '], $firstKey) : 'kolom';
+                    $pesan = match ($pesan) {
+                        'validation.required' => "Kolom {$label} wajib diisi.",
+                        'validation.mimes'    => "Format berkas {$label} tidak didukung.",
+                        'validation.max.file' => "Ukuran berkas {$label} melebihi batas maksimal.",
+                        default               => "Isian {$label} tidak valid ({$pesan}).",
+                    };
+                }
+
                 return response()->json(['galat' => $pesan], 400);
             }
     
