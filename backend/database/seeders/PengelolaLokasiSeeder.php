@@ -18,22 +18,19 @@ class PengelolaLokasiSeeder extends Seeder
             return;
         }
 
-        $gedungDitugaskan = ['Gedung Serbaguna', 'Gedung A', 'Gedung B'];
+        // Bu Eci mengelola semua lokasi aktif (baik gedung maupun ruangan)
+        $semuaLokasi = Lokasi::where('aktif', true)->get();
 
-        foreach ($gedungDitugaskan as $namaGedung) {
-            $lokasi = Lokasi::where('nama', $namaGedung)->first();
-            if ($lokasi) {
-                PengelolaLokasi::firstOrCreate(
-                    [
-                        'pengguna_id' => $buEci->id,
-                        'lokasi_id' => $lokasi->id,
-                    ],
-                    [
-                        'ditugaskan_oleh' => $sistem->id,
-                    ]
-                );
-            }
+        foreach ($semuaLokasi as $lokasi) {
+            PengelolaLokasi::firstOrCreate(
+                [
+                    'pengguna_id' => $buEci->id,
+                    'lokasi_id' => $lokasi->id,
+                ],
+                [
+                    'ditugaskan_oleh' => $sistem->id,
+                ]
+            );
         }
     }
 }
-

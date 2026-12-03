@@ -17,8 +17,10 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class EvictionService
 {
-    public function __construct(protected DocumentService $documentService)
-    {
+    public function __construct(
+        protected DocumentService $documentService,
+        protected WhatsAppService $whatsApp
+    ) {
     }
 
     /**
@@ -97,7 +99,8 @@ class EvictionService
             ]);
 
             // 2. Temukan semua reservasi disetujui yang beririsan
-            $reservasiTergusur = Reservasi::where('lokasi_id', $data['lokasi_id'])
+            $reservasiTergusur = Reservasi::with(['pengguna', 'lokasi'])
+                ->where('lokasi_id', $data['lokasi_id'])
                 ->where('status', 'disetujui')
                 ->whereExists(function ($query) use ($mulaiStr, $selesaiStr) {
                     $query->select(DB::raw(1))
@@ -144,6 +147,20 @@ class EvictionService
                     'isi'         => "Reservasi {$r->kode} dialihkan karena acara kampus '{$acara->nama}'. Alasan: \"{$alasan}\". Silakan buka tautan untuk mencari jadwal pengganti.",
                     'tautan'      => "/app/negosiasi/{$kasus->id}",
                 ]);
+
+                $waTarget = $r->no_hp_pemohon ?: $r->pengguna?->no_hp;
+                $lokasiNama = $r->lokasi?->nama ?? 'gedung/ruangan kampus';
+                DB::afterCommit(function () use ($waTarget, $r, $lokasiNama, $acara, $alasan) {
+                    $this->whatsApp->kirimPesan(
+                        $waTarget,
+                        "*SMARTSPACE POLINELA - Pemberitahuan Penggusuran Jadwal*\n\n"
+                        . "Kode: {$r->kode}\n"
+                        . "Lokasi: {$lokasiNama}\n"
+                        . "Digantikan oleh acara: {$acara->nama}\n"
+                        . "Alasan: {$alasan}\n\n"
+                        . "Silakan buka aplikasi SMARTSPACE untuk memilih jadwal atau ruangan pengganti melalui ruang Konsultasi AI."
+                    );
+                });
             }
 
             // 3. Kunci slot untuk acara kampus. Jika bentrok dengan acara kampus lain, rollback semuanya!
@@ -223,6 +240,19 @@ class EvictionService
                 'isi'         => "Reservasi {$reservasi->kode} dibatalkan oleh pengelola. Alasan: \"{$alasan}\". Silakan cari jadwal pengganti.",
                 'tautan'      => "/app/negosiasi/{$kasus->id}",
             ]);
+
+            $waTarget = $reservasi->no_hp_pemohon ?: $reservasi->pengguna?->no_hp;
+            $lokasiNama = $reservasi->lokasi?->nama ?? 'gedung/ruangan kampus';
+            DB::afterCommit(function () use ($waTarget, $reservasi, $lokasiNama, $alasan) {
+                $this->whatsApp->kirimPesan(
+                    $waTarget,
+                    "*SMARTSPACE POLINELA - Jadwal Dibatalkan/Digusur Pengelola*\n\n"
+                    . "Kode: {$reservasi->kode}\n"
+                    . "Lokasi: {$lokasiNama}\n"
+                    . "Alasan: {$alasan}\n\n"
+                    . "Silakan buka aplikasi SMARTSPACE untuk mencari jadwal pengganti melalui Konsultasi AI."
+                );
+            });
 
             return $kasus;
         });

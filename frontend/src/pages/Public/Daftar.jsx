@@ -64,17 +64,37 @@ function StrengthBar({ password }) {
 export default function Daftar() {
   const navigate = useNavigate();
 
-  const [form, setForm] = useState({ namaLengkap: '', email: '', password: '', konfirmasiPassword: '' });
+  const [form, setForm] = useState({
+    namaLengkap: '',
+    email: '',
+    noHp: '',
+    peran: 'pengguna',
+    organisasi: '',
+    password: '',
+    konfirmasiPassword: '',
+  });
+  const [kartuIdentitas, setKartuIdentitas] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [terdaftarMenunggu, setTerdaftarMenunggu] = useState('');
   const [showPass, setShowPass] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
 
   const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
+  const isMahasiswa = form.peran === 'pengguna';
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    if (!form.noHp.trim()) {
+      setError('Nomor HP / WhatsApp wajib diisi.');
+      return;
+    }
+    if (!kartuIdentitas) {
+      setError(isMahasiswa ? 'Wajib mengunggah foto/PDF KTM.' : 'Wajib mengunggah foto/PDF Kartu Identitas Pengajar.');
+      return;
+    }
     if (form.password !== form.konfirmasiPassword) {
       setError('Kata sandi dan konfirmasi tidak cocok.');
       return;
@@ -85,12 +105,24 @@ export default function Daftar() {
     }
     setLoading(true);
     try {
-      await api.post('/auth/daftar', {
-        nama: form.namaLengkap,
-        email: form.email,
-        password: form.password,
+      const formData = new FormData();
+      formData.append('nama', form.namaLengkap.trim());
+      formData.append('email', form.email.trim());
+      formData.append('no_hp', form.noHp.trim());
+      formData.append('peran', form.peran);
+      if (form.organisasi.trim()) {
+        formData.append('organisasi', form.organisasi.trim());
+      }
+      formData.append('password', form.password);
+      formData.append('kartu_identitas', kartuIdentitas);
+
+      const res = await api.post('/auth/daftar', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
       });
-      navigate('/masuk');
+      setTerdaftarMenunggu(
+        res.data?.pesan ||
+          'Pendaftaran berhasil dikirim. Akun Anda menunggu verifikasi dari Admin Sistem sebelum dapat digunakan untuk masuk.'
+      );
     } catch (err) {
       setError(err.response?.data?.galat || err.response?.data?.message || err.message || 'Pendaftaran gagal. Silakan coba lagi.');
     } finally {
@@ -98,9 +130,37 @@ export default function Daftar() {
     }
   };
 
+  if (terdaftarMenunggu) {
+    return (
+      <PageWrapper>
+        <div className="min-h-[90vh] bg-transparent flex items-center justify-center px-4 py-10">
+          <div className="w-full max-w-md bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl border border-white/80 p-8 text-center space-y-4">
+            <div className="w-12 h-12 mx-auto rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+              <svg viewBox="0 0 20 20" fill="currentColor" className="w-6 h-6">
+                <path fillRule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clipRule="evenodd" />
+              </svg>
+            </div>
+            <h2 className="text-xl font-black text-slate-900">Pendaftaran Berhasil Dikirim</h2>
+            <p className="text-xs text-slate-600 leading-relaxed">{terdaftarMenunggu}</p>
+            <div className="pt-2">
+              <Link
+                to="/masuk"
+                className="inline-block w-full py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-bold transition shadow-sm"
+              >
+                Kembali ke Halaman Masuk
+              </Link>
+            </div>
+          </div>
+        </div>
+      </PageWrapper>
+    );
+  }
+
   const fields = [
-    { name: 'namaLengkap', label: 'Nama Lengkap', type: 'text', placeholder: 'Contoh: Budi Santoso', icon: '' },
-    { name: 'email', label: 'Email Kampus', type: 'email', placeholder: 'nama@kampus.ac.id', icon: '' },
+    { name: 'namaLengkap', label: 'Nama Lengkap', type: 'text', placeholder: 'Contoh: Budi Santoso', required: true },
+    { name: 'email', label: 'Email Kampus', type: 'email', placeholder: 'nama@kampus.ac.id', required: true },
+    { name: 'noHp', label: 'Nomor HP / WhatsApp', type: 'tel', placeholder: 'Contoh: 081234567890', required: true },
+    { name: 'organisasi', label: 'Unit / Organisasi / Prodi (Opsional)', type: 'text', placeholder: 'Contoh: HMJ Informatika / BAAK', required: false },
   ];
 
   return (
@@ -134,7 +194,7 @@ export default function Daftar() {
                 Buat Akun Baru
               </h1>
               <p className="text-sm text-slate-500 mt-1">
-                Daftar sebagai pengguna portal peminjaman ruangan
+                Pilih peran dan unggah kartu identitas untuk verifikasi akun
               </p>
             </div>
 
@@ -149,20 +209,55 @@ export default function Daftar() {
             )}
 
             <form onSubmit={handleSubmit} className="space-y-4">
-              {fields.map(({ name, label, type, placeholder, icon }) => (
+              {/* Pilihan Peran */}
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1.5 uppercase tracking-wide">Daftar Sebagai *</label>
+                <select
+                  name="peran"
+                  value={form.peran}
+                  onChange={(e) => {
+                    handleChange(e);
+                    setKartuIdentitas(null);
+                  }}
+                  className="w-full border border-slate-200 rounded-xl px-3.5 py-3 text-sm bg-slate-50/60 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-400 font-semibold text-slate-800"
+                >
+                  <option value="pengguna">Mahasiswa / Pengguna (Wajib KTM)</option>
+                  <option value="akademik">Bagian Akademik / BAAK (Wajib Kartu Identitas Pengajar)</option>
+                  <option value="pengelola_gedung">Pengelola Gedung &amp; Ruangan (Wajib Kartu Identitas Pengajar)</option>
+                  <option value="pengelola_sistem">Pengelola Sistem / Admin (Wajib Kartu Identitas Pengajar)</option>
+                </select>
+              </div>
+
+              {fields.map(({ name, label, type, placeholder, required }) => (
                 <div key={name}>
-                  <label className="block text-xs font-bold text-slate-600 mb-1.5 uppercase tracking-wide">{label}</label>
-                  <div className="relative">
-                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm">{icon}</span>
-                    <input
-                      type={type} name={name} required
-                      value={form[name]} onChange={handleChange}
-                      placeholder={placeholder}
-                      className="w-full border border-slate-200 rounded-xl pl-9 pr-4 py-3 text-sm bg-slate-50/60 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent transition placeholder-slate-400"
-                    />
-                  </div>
+                  <label className="block text-xs font-bold text-slate-600 mb-1.5 uppercase tracking-wide">
+                    {label} {required && <span className="text-rose-500">*</span>}
+                  </label>
+                  <input
+                    type={type} name={name} required={required}
+                    value={form[name]} onChange={handleChange}
+                    placeholder={placeholder}
+                    className="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm bg-slate-50/60 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent transition placeholder-slate-400"
+                  />
                 </div>
               ))}
+
+              {/* Upload Kartu Identitas */}
+              <div className="p-3.5 rounded-2xl bg-blue-50/70 border border-blue-200/80 space-y-1.5">
+                <label className="block text-xs font-bold text-blue-950 uppercase tracking-wide">
+                  {isMahasiswa ? 'Unggah KTM (Kartu Tanda Mahasiswa)' : 'Unggah Kartu Identitas Pengajar'} <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="file"
+                  accept=".jpg,.jpeg,.png,.pdf"
+                  required
+                  onChange={(e) => setKartuIdentitas(e.target.files?.[0] || null)}
+                  className="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-700"
+                />
+                <p className="text-[11px] text-blue-700">
+                  Format JPG, PNG, atau PDF (maks. 5 MB). Berkas akan diverifikasi Admin Sistem sebelum akun aktif.
+                </p>
+              </div>
 
               {/* Password */}
               <div>
@@ -210,13 +305,13 @@ export default function Daftar() {
                 </div>
               </div>
 
-              {/* Info role */}
+              {/* Info verifikasi */}
               <div className="bg-blue-50/80 border border-blue-100 rounded-xl px-4 py-2.5 flex items-start gap-2.5">
                 <svg viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4 text-blue-500 mt-0.5 shrink-0">
                   <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a.75.75 0 000 1.5h.253a.25.25 0 01.244.304l-.459 2.066A1.75 1.75 0 0010.747 15H11a.75.75 0 000-1.5h-.253a.25.25 0 01-.244-.304l.459-2.066A1.75 1.75 0 009.253 9H9z" clipRule="evenodd" />
                 </svg>
                 <p className="text-xs text-blue-700">
-                  Akun baru akan memiliki peran <span className="font-bold">Pengguna (Mahasiswa)</span>. Untuk peran lain, hubungi admin sistem.
+                  Setiap pendaftaran wajib verifikasi berkas oleh Admin Sistem. Status verifikasi akan dikirim ke WhatsApp Anda.
                 </p>
               </div>
 

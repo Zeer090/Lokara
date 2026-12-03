@@ -8,6 +8,8 @@ export default function Pengaturan() {
   const { toast } = useToast();
   const qc = useQueryClient();
   const [waAdminNomor, setWaAdminNomor] = useState('');
+  const [waGatewayUrl, setWaGatewayUrl] = useState('');
+  const [waGatewayToken, setWaGatewayToken] = useState('');
   const [pesanSukses, setPesanSukses] = useState('');
 
   // 1. Fetch pengaturan sistem
@@ -20,9 +22,9 @@ export default function Pengaturan() {
   });
 
   useEffect(() => {
-    if (pengaturan?.wa_admin_nomor) {
-      setWaAdminNomor(pengaturan.wa_admin_nomor);
-    }
+    if (pengaturan?.wa_admin_nomor) setWaAdminNomor(pengaturan.wa_admin_nomor);
+    if (pengaturan?.wa_gateway_url) setWaGatewayUrl(pengaturan.wa_gateway_url);
+    if (pengaturan?.wa_gateway_token) setWaGatewayToken(pengaturan.wa_gateway_token);
   }, [pengaturan]);
 
   // 2. Mutasi Simpan Pengaturan
@@ -45,6 +47,8 @@ export default function Pengaturan() {
     e.preventDefault();
     mutasiSimpan.mutate({
       wa_admin_nomor: waAdminNomor.trim(),
+      wa_gateway_url: waGatewayUrl.trim() || null,
+      wa_gateway_token: waGatewayToken.trim() || null,
     });
   };
 
@@ -83,6 +87,35 @@ export default function Pengaturan() {
             Nomor ini menjadi tujuan tombol <strong>"Chat Pengelola via WhatsApp"</strong> di halaman negosiasi penggusuran,
             detail reservasi, dan daftar belum diputuskan pengelola.
           </p>
+        </div>
+
+        <div className="pt-3 border-t border-slate-100 space-y-3">
+          <h3 className="font-bold text-slate-800 text-xs">
+            Gateway Notifikasi Real-Time ke WhatsApp Pemohon (Fonnte / Custom Webhook)
+          </h3>
+          <div className="text-xs space-y-1">
+            <label className="block text-slate-700 font-semibold">URL API Gateway</label>
+            <input
+              type="url"
+              value={waGatewayUrl}
+              onChange={(e) => setWaGatewayUrl(e.target.value)}
+              placeholder="Default: https://api.fonnte.com/send"
+              className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:ring-1 focus:ring-blue-500 font-mono"
+            />
+          </div>
+          <div className="text-xs space-y-1">
+            <label className="block text-slate-700 font-semibold">Token API Gateway WhatsApp</label>
+            <input
+              type="password"
+              value={waGatewayToken}
+              onChange={(e) => setWaGatewayToken(e.target.value)}
+              placeholder="Masukkan token Fonnte / WhatsApp Gateway"
+              className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:ring-1 focus:ring-blue-500 font-mono"
+            />
+            <p className="text-[11px] text-slate-400">
+              Saat diisi, sistem otomatis mengirim pesan WhatsApp ke nomor pemohon ketika terjadi ACC, penolakan, penggusuran jadwal, atau verifikasi akun.
+            </p>
+          </div>
         </div>
 
         <div className="pt-2">

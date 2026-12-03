@@ -32,6 +32,7 @@ class Reservasi extends Model
         'jenis_penggunaan',
         'alur_persetujuan',
         'jumlah_peserta',
+        'no_hp_pemohon',
     ];
 
     protected function casts(): array

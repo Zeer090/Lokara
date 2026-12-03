@@ -63,7 +63,17 @@ class ReservationService
             throw new HttpException(422, "Jumlah peserta ({$jumlahPeserta}) melebihi kapasitas lokasi ({$lokasi->kapasitas}).");
         }
 
-        // 5. Alur berdasarkan jenis lokasi
+        // 5. Simpan nomor HP pemohon jika belum ada di profil pengguna
+        $noHpPemohon = trim((string) ($data['no_hp'] ?? $user->no_hp ?? ''));
+        if ($noHpPemohon === '') {
+            throw new HttpException(422, 'Nomor HP / WhatsApp wajib diisi saat meminjam ruangan atau gedung.');
+        }
+        $data['no_hp'] = $noHpPemohon;
+        if (empty($user->no_hp)) {
+            $user->update(['no_hp' => $noHpPemohon]);
+        }
+
+        // 6. Alur berdasarkan jenis lokasi
         if ($lokasi->jenis === 'ruangan') {
             return $this->prosesReservasiRuangan($user, $lokasi, $data, $mulai, $selesai, $jumlahPeserta, $fileSurat);
         } else {
@@ -113,6 +123,7 @@ class ReservationService
                     'jenis_penggunaan'  => 'event_kegiatan',
                     'alur_persetujuan'  => 'manual',
                     'jumlah_peserta'    => $jumlahPeserta,
+                    'no_hp_pemohon'     => $data['no_hp'] ?? null,
                 ]);
 
                 $this->kirimNotifikasiPengajuanBaru($user, $lokasi, $reservasi, 'Pengajuan Reservasi Ruangan (Event Kegiatan)');
@@ -143,6 +154,7 @@ class ReservationService
                 'jenis_penggunaan'  => 'rutin',
                 'alur_persetujuan'  => 'otomatis',
                 'jumlah_peserta'    => $jumlahPeserta,
+                'no_hp_pemohon'     => $data['no_hp'] ?? null,
             ]);
 
             // 2. Kunci slot secara atomik di slot_terkunci dengan GiST exclusion constraint
@@ -218,6 +230,7 @@ class ReservationService
                 'jenis_penggunaan'  => 'event_kegiatan',
                 'alur_persetujuan'  => 'manual',
                 'jumlah_peserta'    => $jumlahPeserta,
+                'no_hp_pemohon'     => $data['no_hp'] ?? null,
             ]);
 
             // 3. Notifikasi kepada pengelola gedung yang bertugas

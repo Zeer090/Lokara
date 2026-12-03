@@ -4,37 +4,64 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\DaftarRequest;
 use App\Http\Requests\MasukRequest;
+use App\Models\Notifikasi;
 use App\Models\Pengguna;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class AuthController extends Controller
 {
     /**
-     * POST /api/auth/daftar — Daftar akun pengguna baru.
+     * POST /api/auth/daftar — Daftar akun baru untuk semua peran (wajib verifikasi admin).
      */
     public function daftar(DaftarRequest $request): JsonResponse
     {
         $data = $request->validated();
+        $peran = $data['peran'];
+        $jenisIdentitas = $peran === 'pengguna' ? 'ktm' : 'kartu_pengajar';
+
+        $file = $request->file('kartu_identitas');
+        $ext = strtolower($file->getClientOriginalExtension() ?: 'jpg');
+        $filename = 'identitas_' . Str::uuid() . '.' . $ext;
+        $relPath = 'identitas/' . date('Y') . '/' . $filename;
+        $file->storeAs('private/identitas/' . date('Y'), $filename, 'local');
 
         $pengguna = Pengguna::create([
-            'nama'          => $data['nama'],
-            'email'         => $data['email'],
-            'password_hash' => Hash::make($data['password']),
-            'peran'         => 'pengguna', // pendaftaran mandiri selalu "pengguna"
-            'organisasi'    => $data['organisasi'] ?? null,
-            'no_hp'         => $data['no_hp'] ?? null,
-            'aktif'         => true,
+            'nama'              => $data['nama'],
+            'email'             => $data['email'],
+            'password_hash'     => Hash::make($data['password']),
+            'peran'             => $peran,
+            'organisasi'        => $data['organisasi'] ?? null,
+            'no_hp'             => $data['no_hp'],
+            'aktif'             => false,
+            'jenis_identitas'   => $jenisIdentitas,
+            'path_identitas'    => $relPath,
+            'status_verifikasi' => 'menunggu',
         ]);
 
-        $token = $pengguna->createToken('auth', ['*'], now()->addMinutes(
-            (int) config('sanctum.expiration', 480)
-        ))->plainTextToken;
+        // Beri notifikasi ke semua Pengelola Sistem aktif agar segera memverifikasi
+        $adminIds = Pengguna::where('peran', 'pengelola_sistem')->where('aktif', true)->pluck('id');
+        $labelPeran = match ($peran) {
+            'akademik'         => 'Bagian Akademik',
+            'pengelola_gedung' => 'Pengelola Gedung',
+            'pengelola_sistem' => 'Pengelola Sistem',
+            default            => 'Mahasiswa',
+        };
+        foreach ($adminIds as $adminId) {
+            Notifikasi::create([
+                'pengguna_id' => $adminId,
+                'judul'       => 'Pendaftaran Akun Baru Menunggu Verifikasi',
+                'isi'         => "{$pengguna->nama} ({$labelPeran}) mendaftar dan mengunggah " . ($jenisIdentitas === 'ktm' ? 'KTM' : 'Kartu Identitas Pengajar') . '.',
+                'tautan'      => '/sistem/pengguna',
+            ]);
+        }
 
         return response()->json([
-            'token'    => $token,
-            'pengguna' => $this->profilData($pengguna),
+            'menunggu_verifikasi' => true,
+            'pesan'               => 'Pendaftaran berhasil dikirim. Akun Anda menunggu verifikasi dari Admin Sistem sebelum dapat digunakan untuk masuk.',
+            'pengguna'            => $this->profilData($pengguna),
         ], 201);
     }
 
@@ -49,6 +76,18 @@ class AuthController extends Controller
 
         if (! $pengguna || ! Hash::check($data['password'], $pengguna->password_hash)) {
             return response()->json(['galat' => 'Email atau password salah.'], 401);
+        }
+
+        if ($pengguna->status_verifikasi === 'menunggu') {
+            return response()->json([
+                'galat' => 'Akun Anda sedang menunggu verifikasi berkas identitas oleh Admin Sistem.',
+            ], 403);
+        }
+
+        if ($pengguna->status_verifikasi === 'ditolak') {
+            return response()->json([
+                'galat' => 'Pendaftaran akun Anda ditolak: ' . ($pengguna->catatan_verifikasi ?: 'Silakan hubungi Admin Sistem.'),
+            ], 403);
         }
 
         if (! $pengguna->aktif) {

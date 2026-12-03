@@ -25,9 +25,13 @@ class ReservasiController extends Controller
             'selesai'         => 'required|date',
             'keperluan'       => 'required|string|max:1000',
             'jumlah_peserta'  => 'nullable|integer|min:1',
+            'no_hp'           => 'required|string|min:9|max:20',
             'kebutuhan'       => 'nullable|array',
             'kegiatan_ormawa' => 'nullable|boolean',
             'surat'           => 'nullable|file',
+        ], [
+            'no_hp.required' => 'Nomor HP / WhatsApp wajib diisi saat meminjam ruangan atau gedung.',
+            'no_hp.min'      => 'Nomor HP / WhatsApp minimal 9 digit.',
         ]);
 
         $fileSurat = $request->file('surat');

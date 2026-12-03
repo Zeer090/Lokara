@@ -17,8 +17,10 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class ApprovalService
 {
-    public function __construct(protected DocumentService $documentService)
-    {
+    public function __construct(
+        protected DocumentService $documentService,
+        protected WhatsAppService $whatsApp
+    ) {
     }
 
     /**
@@ -43,8 +45,8 @@ class ApprovalService
             throw new HttpException(400, "Hanya reservasi berstatus menunggu yang dapat disetujui (saat ini: {$reservasi->status}).");
         }
 
-        if ($reservasi->alur_persetujuan !== 'manual' || $reservasi->lokasi->jenis !== 'gedung') {
-            throw new HttpException(400, 'Hanya reservasi gedung dengan alur manual yang memerlukan persetujuan pengelola.');
+        if ($reservasi->alur_persetujuan !== 'manual') {
+            throw new HttpException(400, 'Hanya reservasi dengan alur manual yang memerlukan persetujuan pengelola.');
         }
 
         return DB::transaction(function () use ($approver, $reservasi) {
@@ -109,10 +111,23 @@ class ApprovalService
             // 8. Kirim notifikasi persetujuan kepada pengguna
             Notifikasi::create([
                 'pengguna_id' => $reservasi->pengguna_id,
-                'judul'       => 'Reservasi Gedung Disetujui',
-                'isi'         => "Pengajuan gedung {$reservasi->lokasi->nama} ({$reservasi->kode}) telah disetujui oleh {$approver->nama}. Memo resmi telah diterbitkan.",
+                'judul'       => 'Reservasi Disetujui',
+                'isi'         => "Pengajuan {$reservasi->lokasi->nama} ({$reservasi->kode}) telah disetujui oleh {$approver->nama}. Memo resmi telah diterbitkan.",
                 'tautan'      => "/app/reservasi/{$reservasi->id}",
             ]);
+
+            $nomorWa = $reservasi->no_hp_pemohon ?: $reservasi->pengguna?->no_hp;
+            $mulaiTxt = Carbon::parse($reservasi->mulai)->timezone('Asia/Jakarta')->format('d/m/Y H:i');
+            DB::afterCommit(function () use ($nomorWa, $reservasi, $mulaiTxt) {
+                $this->whatsApp->kirimPesan(
+                    $nomorWa,
+                    "*SMARTSPACE POLINELA - Pengajuan Disetujui*\n\n"
+                    . "Kode: {$reservasi->kode}\n"
+                    . "Lokasi: {$reservasi->lokasi->nama}\n"
+                    . "Jadwal: {$mulaiTxt} WIB\n\n"
+                    . "Pengajuan Anda telah *DISETUJUI* oleh Bu Eci (Pengelola Reservasi). Silakan cek aplikasi untuk mengunduh memo resmi."
+                );
+            });
 
             return $reservasi->fresh(['lokasi', 'memoAktif', 'slotTerkunci']);
         });
@@ -128,7 +143,7 @@ class ApprovalService
             throw new HttpException(422, 'Alasan penolakan wajib diisi.');
         }
 
-        $reservasi = Reservasi::with('lokasi')->find($reservasiId);
+        $reservasi = Reservasi::with(['lokasi', 'pengguna'])->find($reservasiId);
 
         if (! $reservasi) {
             throw new HttpException(404, 'Reservasi tidak ditemukan.');
@@ -151,6 +166,16 @@ class ApprovalService
             'isi'         => "Pengajuan {$reservasi->kode} di {$reservasi->lokasi->nama} ditolak. Alasan: {$alasan}",
             'tautan'      => "/app/reservasi/{$reservasi->id}",
         ]);
+
+        $nomorWa = $reservasi->no_hp_pemohon ?: $reservasi->pengguna?->no_hp;
+        $this->whatsApp->kirimPesan(
+            $nomorWa,
+            "*SMARTSPACE POLINELA - Pengajuan Ditolak*\n\n"
+            . "Kode: {$reservasi->kode}\n"
+            . "Lokasi: {$reservasi->lokasi->nama}\n"
+            . "Alasan: {$alasan}\n\n"
+            . "Anda dapat membuka menu Riwayat dan klik *Konsultasi dengan AI* untuk mencari jadwal atau ruangan pengganti."
+        );
 
         return $reservasi;
     }

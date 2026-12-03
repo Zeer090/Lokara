@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import api from '../../api/klien.js';
+import { useAuth } from '../../auth/AuthProvider.jsx';
 import CamScannerModal from '../../components/CamScannerModal.jsx';
 import PageWrapper from '../../components/PageWrapper.jsx';
 
@@ -52,6 +53,7 @@ const getHariShort = (dateStr) => {
 };
 
 const Ajukan = () => {
+  const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const initialJenis = searchParams.get('jenis') === 'ruangan' ? 'ruangan' : 'gedung';
   const initialLokasiId = searchParams.get('lokasi_id') || '';
@@ -64,6 +66,7 @@ const Ajukan = () => {
   const [sesiAktif, setSesiAktif] = useState('sesi1');
   const [jamMulai, setJamMulai] = useState('08:00');
   const [jamSelesai, setJamSelesai] = useState('15:00');
+  const [noHp, setNoHp] = useState(() => user?.no_hp || '');
   const [peserta, setPeserta] = useState('');
   const [tujuan, setTujuan] = useState('');
   const [kegiatanOrmawa, setKegiatanOrmawa] = useState(false);
@@ -183,8 +186,8 @@ const Ajukan = () => {
     e.preventDefault();
     setErrorMsg('');
 
-    if (!lokasiId || !tanggal || !jamMulai || !jamSelesai || !tujuan) {
-      setErrorMsg('Mohon lengkapi semua kolom yang wajib diisi.');
+    if (!lokasiId || !tanggal || !jamMulai || !jamSelesai || !tujuan || !noHp.trim()) {
+      setErrorMsg('Mohon lengkapi semua kolom wajib termasuk Nomor HP / WhatsApp.');
       return;
     }
 
@@ -217,6 +220,7 @@ const Ajukan = () => {
       formData.append('mulai', `${tanggal} ${jamMulai}:00`);
       formData.append('selesai', `${tanggal} ${jamSelesai}:00`);
       formData.append('keperluan', tujuan);
+      formData.append('no_hp', noHp.trim());
       formData.append('kegiatan_ormawa', tipePeminjaman === 'ruangan' && kegiatanOrmawa ? '1' : '0');
       if (peserta) {
         formData.append('jumlah_peserta', peserta);
@@ -537,19 +541,37 @@ Waktu Peminjaman Ruangan (Bebas) <span className="text-rose-500">*</span>
             </div>
           )}
 
-          {/* Estimasi Peserta */}
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              Estimasi Jumlah Peserta
-            </label>
-            <input
-              type="number"
-              min="1"
-              value={peserta}
-              onChange={(e) => setPeserta(e.target.value)}
-              placeholder="Contoh: 30"
-              className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
+          {/* Estimasi Peserta & No. HP / WhatsApp */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                Nomor HP / WhatsApp Aktif <span className="text-rose-500">*</span>
+              </label>
+              <input
+                type="tel"
+                value={noHp}
+                onChange={(e) => setNoHp(e.target.value)}
+                placeholder="Contoh: 081234567890"
+                className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                required
+              />
+              <p className="text-[11px] text-slate-400 mt-1">
+                Notifikasi ACC, penolakan, atau penggusuran dikirim ke WA ini.
+              </p>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                Estimasi Jumlah Peserta
+              </label>
+              <input
+                type="number"
+                min="1"
+                value={peserta}
+                onChange={(e) => setPeserta(e.target.value)}
+                placeholder="Contoh: 30"
+                className="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
           </div>
 
           {/* Keperluan / Tujuan */}

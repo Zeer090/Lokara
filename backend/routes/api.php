@@ -118,10 +118,12 @@ Route::middleware(['auth:sanctum', 'peran:pengelola_gedung'])->prefix('pengelola
 
 // ── 9. Pengelola Sistem (pengelola_sistem) ──────────────────────────────────
 Route::middleware(['auth:sanctum', 'peran:pengelola_sistem'])->prefix('sistem')->group(function () {
-    // Pengguna
-    Route::get('pengguna',                   [PengelolaSistemController::class, 'indexPengguna']);
-    Route::post('pengguna/{id}/peran',       [PengelolaSistemController::class, 'ubahPeran']);
-    Route::patch('pengguna/{id}/aktif',      [PengelolaSistemController::class, 'ubahStatusAktif']);
+    // Pengguna & Verifikasi Pendaftar
+    Route::get('pengguna',                       [PengelolaSistemController::class, 'indexPengguna']);
+    Route::post('pengguna/{id}/peran',           [PengelolaSistemController::class, 'ubahPeran']);
+    Route::patch('pengguna/{id}/aktif',          [PengelolaSistemController::class, 'ubahStatusAktif']);
+    Route::get('pengguna/{id}/identitas',        [PengelolaSistemController::class, 'lihatIdentitas']);
+    Route::post('pengguna/{id}/verifikasi',      [PengelolaSistemController::class, 'verifikasiPengguna']);
 
     // Lokasi
     Route::get('lokasi',                     [PengelolaSistemController::class, 'indexLokasi']);

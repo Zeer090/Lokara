@@ -11,9 +11,11 @@ use App\Models\PengelolaLokasi;
 use App\Models\Pengguna;
 use App\Models\Reservasi;
 use App\Services\IntegrasiFasilitasAiService;
+use App\Services\WhatsAppService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class PengelolaSistemController extends Controller
@@ -25,10 +27,18 @@ class PengelolaSistemController extends Controller
     public function indexPengguna(Request $request): JsonResponse
     {
         $query = Pengguna::query()
-            ->select(['id', 'nama', 'email', 'peran', 'organisasi', 'no_hp', 'aktif', 'dibuat_pada']);
+            ->select([
+                'id', 'nama', 'email', 'peran', 'organisasi', 'no_hp', 'aktif',
+                'jenis_identitas', 'path_identitas', 'status_verifikasi', 'catatan_verifikasi', 'diverifikasi_pada',
+                'dibuat_pada',
+            ]);
 
         if ($request->filled('peran')) {
             $query->where('peran', $request->query('peran'));
+        }
+
+        if ($request->filled('status_verifikasi')) {
+            $query->where('status_verifikasi', $request->query('status_verifikasi'));
         }
 
         if ($request->filled('aktif')) {
@@ -44,9 +54,82 @@ class PengelolaSistemController extends Controller
             });
         }
 
-        $pengguna = $query->orderBy('nama')->paginate(25);
+        $pengguna = $query
+            ->orderByRaw("CASE WHEN status_verifikasi = 'menunggu' THEN 0 ELSE 1 END")
+            ->orderBy('nama')
+            ->paginate(25);
 
         return response()->json($pengguna);
+    }
+
+    /**
+     * GET /api/sistem/pengguna/{id}/identitas
+     * Menampilkan berkas KTM / Kartu Identitas Pengajar pendaftar.
+     */
+    public function lihatIdentitas(string $id)
+    {
+        $target = Pengguna::findOrFail($id);
+        if (! $target->path_identitas) {
+            return response()->json(['galat' => 'Berkas identitas belum diunggah.'], 404);
+        }
+
+        $diskPath = 'private/' . ltrim($target->path_identitas, '/');
+        if (! Storage::disk('local')->exists($diskPath)) {
+            return response()->json(['galat' => 'Berkas identitas tidak ditemukan di server.'], 404);
+        }
+
+        return Storage::disk('local')->response($diskPath);
+    }
+
+    /**
+     * POST /api/sistem/pengguna/{id}/verifikasi
+     * Verifikasi pendaftaran akun (setujui / tolak) dan kirim notifikasi WA ke pendaftar.
+     */
+    public function verifikasiPengguna(Request $request, string $id, WhatsAppService $whatsApp): JsonResponse
+    {
+        $request->validate([
+            'keputusan' => 'required|in:setujui,tolak',
+            'catatan'   => 'nullable|string|max:500',
+        ]);
+
+        $target = Pengguna::findOrFail($id);
+        $keputusan = $request->input('keputusan');
+        $catatan = trim((string) $request->input('catatan', ''));
+
+        if ($keputusan === 'tolak' && $catatan === '') {
+            return response()->json(['galat' => 'Alasan penolakan wajib diisi.'], 422);
+        }
+
+        $target->update([
+            'aktif'              => $keputusan === 'setujui',
+            'status_verifikasi'  => $keputusan === 'setujui' ? 'terverifikasi' : 'ditolak',
+            'catatan_verifikasi' => $catatan ?: null,
+            'diverifikasi_oleh'  => $request->user()->id,
+            'diverifikasi_pada'  => now(),
+        ]);
+
+        if ($keputusan === 'setujui') {
+            $whatsApp->kirimPesan(
+                $target->no_hp,
+                "*SMARTSPACE POLINELA - Akun Diverifikasi*\n\n"
+                . "Halo {$target->nama}, pendaftaran akun Anda ({$target->email}) telah *DISETUJUI* oleh Admin Sistem.\n"
+                . "Anda sekarang sudah dapat masuk ke aplikasi SMARTSPACE."
+            );
+        } else {
+            $whatsApp->kirimPesan(
+                $target->no_hp,
+                "*SMARTSPACE POLINELA - Pendaftaran Ditolak*\n\n"
+                . "Halo {$target->nama}, pendaftaran akun Anda ({$target->email}) *DITOLAK*.\n"
+                . "Alasan: {$catatan}"
+            );
+        }
+
+        return response()->json([
+            'pesan'    => $keputusan === 'setujui'
+                ? "Akun {$target->nama} berhasil diverifikasi dan diaktifkan."
+                : "Pendaftaran akun {$target->nama} telah ditolak.",
+            'pengguna' => $target->fresh(),
+        ]);
     }
 
     /**
@@ -376,7 +459,9 @@ class PengelolaSistemController extends Controller
     public function perbaruiPengaturan(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'wa_admin_nomor' => 'nullable|string|max:30',
+            'wa_admin_nomor'   => 'nullable|string|max:30',
+            'wa_gateway_url'   => 'nullable|url|max:255',
+            'wa_gateway_token' => 'nullable|string|max:255',
         ]);
 
         foreach ($data as $kunci => $nilai) {

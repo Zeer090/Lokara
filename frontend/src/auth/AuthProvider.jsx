@@ -29,6 +29,7 @@ const AuthProvider = ({ children }) => {
             role: p.peran || 'pengguna',
             name: p.nama || 'Pengguna',
             email: p.email,
+            no_hp: p.no_hp || '',
           };
           setUser(u);
           sessionStorage.setItem('auth_user', JSON.stringify(u));
@@ -64,6 +65,7 @@ const AuthProvider = ({ children }) => {
       role: pengguna.peran || 'pengguna',
       name: pengguna.nama || email.split('@')[0],
       email: pengguna.email,
+      no_hp: pengguna.no_hp || '',
     };
 
     setUser(loggedUser);

@@ -27,6 +27,12 @@ class Pengguna extends Authenticatable
         'organisasi',
         'no_hp',
         'aktif',
+        'jenis_identitas',
+        'path_identitas',
+        'status_verifikasi',
+        'catatan_verifikasi',
+        'diverifikasi_oleh',
+        'diverifikasi_pada',
     ];
 
     protected $hidden = [
