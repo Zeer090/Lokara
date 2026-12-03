@@ -167,6 +167,8 @@ class PengelolaSistemController extends Controller
         $pathIdentitas = $target->path_identitas;
 
         DB::transaction(function () use ($target, $currentUser) {
+            DB::statement("SELECT set_config('smartspace.allow_user_delete', '1', true)");
+
             // Alihkan referensi audit/penugasan milik admin ke admin penghapus agar riwayat sistem tetap utuh
             DB::table('pengelola_lokasi')->where('ditugaskan_oleh', $target->id)->update(['ditugaskan_oleh' => $currentUser->id]);
             DB::table('acara_kampus')->where('didaftarkan_oleh', $target->id)->update(['didaftarkan_oleh' => $currentUser->id]);
