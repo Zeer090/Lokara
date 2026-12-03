@@ -180,6 +180,10 @@ class PengelolaSistemController extends Controller
             // Hapus data reservasi milik target secara berurutan
             $resIds = DB::table('reservasi')->where('pengguna_id', $target->id)->pluck('id');
             if ($resIds->isNotEmpty()) {
+                // Lepas self-reference & pengganti FK sebelum menghapus baris reservasi
+                DB::table('kasus_penggusuran')->whereIn('reservasi_pengganti_id', $resIds)->update(['reservasi_pengganti_id' => null]);
+                DB::table('reservasi')->whereIn('reservasi_asal_id', $resIds)->update(['reservasi_asal_id' => null]);
+
                 $kasusIds = DB::table('kasus_penggusuran')->whereIn('reservasi_id', $resIds)->pluck('id');
                 if ($kasusIds->isNotEmpty()) {
                     DB::table('pesan_negosiasi')->whereIn('kasus_id', $kasusIds)->delete();
