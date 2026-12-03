@@ -133,7 +133,7 @@ export default function Masuk() {
                 <label className="block text-xs font-bold text-slate-600 mb-1.5 uppercase tracking-wide">Kata Sandi</label>
                 <div className="relative">
                   <input
-                    type={showPass ? <EyeOff /> : <EyeOn />} required value={password}
+                    type={showPass ? 'text' : 'password'} required value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
                     className="w-full border border-slate-200 rounded-xl px-4 py-3 pr-10 text-sm bg-slate-50/60 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent transition placeholder-slate-400"
