@@ -467,7 +467,7 @@ class PengelolaSistemController extends Controller
         foreach ($data as $kunci => $nilai) {
             Pengaturan::updateOrCreate(
                 ['kunci' => $kunci],
-                ['nilai' => $nilai]
+                ['nilai' => (string) ($nilai ?? '')]
             );
         }
 
