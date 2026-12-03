@@ -1,6 +1,7 @@
 import React from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { motion } from 'motion/react';
 import api from '../../api/klien.js';
 import PageWrapper from '../../components/PageWrapper.jsx';
 
@@ -76,12 +77,16 @@ export default function Notifikasi() {
           <p className="text-sm">Belum ada notifikasi.</p>
         </div>
       ) : (
-        <div className="bg-white/90 backdrop-blur-md rounded-xl shadow-sm border border-white/80 divide-y divide-slate-100/80">
-          {notifs.map(n => (
-            <div
+        <div className="bg-white/95 rounded-2xl shadow-sm border border-slate-200/80 divide-y divide-slate-100 overflow-hidden">
+          {notifs.map((n, idx) => (
+            <motion.div
               key={n.id}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.22, delay: Math.min(idx * 0.03, 0.25) }}
+              whileHover={{ x: 2 }}
               onClick={() => handleKlik(n)}
-              className={`flex items-start gap-3 p-4 cursor-pointer hover:bg-slate-50 transition ${!n.dibaca_pada ? 'bg-blue-50/60' : ''}`}
+              className={`flex items-start gap-3 p-4 cursor-pointer hover:bg-slate-50/90 transition-colors ${!n.dibaca_pada ? 'bg-blue-50/60' : ''}`}
             >
               <div className={`w-2.5 h-2.5 mt-1.5 rounded-full flex-shrink-0 ${!n.dibaca_pada ? 'bg-blue-500' : 'bg-slate-200'}`} />
               <div className="flex-1 min-w-0">
@@ -96,7 +101,7 @@ export default function Notifikasi() {
                   Baru
                 </span>
               )}
-            </div>
+            </motion.div>
           ))}
         </div>
       )}

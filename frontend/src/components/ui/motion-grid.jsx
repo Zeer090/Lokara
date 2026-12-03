@@ -1,5 +1,4 @@
 import React from 'react';
-import { motion } from 'motion/react';
 
 export function MotionGrid({
   speed = '18s',
@@ -16,7 +15,7 @@ export function MotionGrid({
 }) {
   const rawId = React.useId();
   const id = rawId.replace(/[^a-zA-Z0-9_-]/g, '');
-  const directionValue = direction === 'right' ? '40px' : '-40px';
+  const shift = direction === 'right' ? '40px' : '-40px';
 
   return (
     <div
@@ -24,12 +23,12 @@ export function MotionGrid({
       style={{ backgroundColor }}
     >
       <style>{`
-        @keyframes diagonalGridMove_${id} {
+        @keyframes diagonalGridTranslate_${id} {
           0% {
-            background-position: 0 0;
+            transform: translate3d(0, 0, 0);
           }
           100% {
-            background-position: ${directionValue} ${directionValue};
+            transform: translate3d(${shift}, ${shift}, 0);
           }
         }
       `}</style>
@@ -46,25 +45,34 @@ export function MotionGrid({
         />
       )}
 
-      <motion.div
+      {/* GPU-composited transform layer (60-120fps, zero background-position repaint) */}
+      <div
         aria-hidden="true"
+        className="absolute inset-0 z-10 pointer-events-none overflow-hidden"
         style={{
-          '--speed': speed,
-          '--line-color': lineColor,
-          '--opacity': opacity,
-          '--line-width': lineWidth,
-          '--grid-spacing': gridSpacing,
-          backgroundImage: `
-            repeating-linear-gradient(45deg, rgba(var(--line-color), var(--opacity)) 0, rgba(var(--line-color), var(--opacity)) var(--line-width), transparent var(--line-width), transparent var(--grid-spacing)),
-            repeating-linear-gradient(-45deg, rgba(var(--line-color), var(--opacity)) 0, rgba(var(--line-color), var(--opacity)) var(--line-width), transparent var(--line-width), transparent var(--grid-spacing))
-          `,
-          backgroundSize: '40px 40px',
-          animation: `diagonalGridMove_${id} var(--speed) linear infinite`,
           maskImage: 'linear-gradient(to bottom, transparent 0%, black 14%, black 86%, transparent 100%)',
           WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, black 14%, black 86%, transparent 100%)',
         }}
-        className="absolute inset-0 z-10 pointer-events-none"
-      />
+      >
+        <div
+          style={{
+            position: 'absolute',
+            inset: '-40px',
+            '--speed': speed,
+            '--line-color': lineColor,
+            '--opacity': opacity,
+            '--line-width': lineWidth,
+            '--grid-spacing': gridSpacing,
+            backgroundImage: `
+              repeating-linear-gradient(45deg, rgba(var(--line-color), var(--opacity)) 0, rgba(var(--line-color), var(--opacity)) var(--line-width), transparent var(--line-width), transparent var(--grid-spacing)),
+              repeating-linear-gradient(-45deg, rgba(var(--line-color), var(--opacity)) 0, rgba(var(--line-color), var(--opacity)) var(--line-width), transparent var(--line-width), transparent var(--grid-spacing))
+            `,
+            backgroundSize: '40px 40px',
+            willChange: 'transform',
+            animation: `diagonalGridTranslate_${id} var(--speed) linear infinite`,
+          }}
+        />
+      </div>
 
       {children && <div className="relative z-20">{children}</div>}
     </div>

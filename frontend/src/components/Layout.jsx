@@ -312,18 +312,23 @@ const Layout = ({ children }) => {
                   </div>
                 ) : (
                   <div className="flex items-center gap-3">
-                    {/* Lonceng Notifikasi */}
-                    <Link
-                      to="/app/notifikasi"
-                      title="Notifikasi"
-                      className="relative p-2 text-slate-500 hover:text-blue-600 hover:bg-slate-100 rounded-xl transition"
-                    >
-                      {unreadNotifCount > 0 && (
-                        <span className="absolute top-1 right-1 flex items-center justify-center min-w-[16px] h-4 px-1 text-[9px] font-extrabold text-white bg-rose-600 rounded-full shadow-xs animate-pulse">
-                          {unreadNotifCount > 9 ? '9+' : unreadNotifCount}
-                        </span>
-                      )}
-                    </Link>
+                    {/* Lonceng Notifikasi (Semua Peran) */}
+                    <motion.div whileHover={{ scale: 1.08 }} whileTap={{ scale: 0.92 }} transition={{ type: 'spring', stiffness: 420, damping: 22 }}>
+                      <Link
+                        to="/notifikasi"
+                        title="Notifikasi"
+                        className="relative flex items-center justify-center w-9 h-9 text-slate-600 hover:text-blue-600 hover:bg-blue-50/80 rounded-xl transition"
+                      >
+                        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.9}>
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" />
+                        </svg>
+                        {unreadNotifCount > 0 && (
+                          <span className="absolute -top-0.5 -right-0.5 flex items-center justify-center min-w-[17px] h-[17px] px-1 text-[9px] font-extrabold text-white bg-rose-600 rounded-full shadow-xs animate-pulse">
+                            {unreadNotifCount > 9 ? '9+' : unreadNotifCount}
+                          </span>
+                        )}
+                      </Link>
+                    </motion.div>
 
                     <div className="text-right hidden sm:block">
                       <p className="text-xs font-semibold text-slate-800 leading-tight">{user.name}</p>

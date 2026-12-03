@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { motion, AnimatePresence } from 'motion/react';
 import api from '../../api/klien.js';
 import PageWrapper from '../../components/PageWrapper.jsx';
 import { useToast } from '../../components/Toast.jsx';
@@ -25,10 +26,11 @@ export default function Pengguna() {
   const [filterVerif, setFilterVerif] = useState('semua');
   const [errorMessage, setErrorMessage] = useState('');
 
-  // Modal Preview Identitas & Tolak
+  // Modal Preview Identitas, Tolak, & Hapus Akun
   const [previewData, setPreviewData] = useState(null); // { nama, jenis, url, isPdf }
   const [tolakTarget, setTolakTarget] = useState(null);
   const [alasanTolak, setAlasanTolak] = useState('');
+  const [hapusTarget, setHapusTarget] = useState(null);
 
   const { data: listPengguna = [], isLoading, refetch } = useQuery({
     queryKey: ['sistem_pengguna'],
@@ -82,6 +84,21 @@ export default function Pengguna() {
     },
     onError: (err) => {
       toast.error(err.response?.data?.galat || 'Gagal memproses verifikasi akun.');
+    },
+  });
+
+  const mutasiHapus = useMutation({
+    mutationFn: async (id) => {
+      const res = await api.delete(`/sistem/pengguna/${id}`);
+      return res.data;
+    },
+    onSuccess: (data) => {
+      qc.invalidateQueries({ queryKey: ['sistem_pengguna'] });
+      toast.success(data?.pesan || 'Akun berhasil dihapus.');
+      setHapusTarget(null);
+    },
+    onError: (err) => {
+      toast.error(err.response?.data?.galat || 'Gagal menghapus akun.');
     },
   });
 
@@ -157,7 +174,12 @@ export default function Pengguna() {
         )}
 
         {/* Filter & Search Bar */}
-        <div className="bg-white/90 backdrop-blur-md rounded-2xl border border-slate-200/80 shadow-sm p-4 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.25 }}
+          className="bg-white/95 rounded-2xl border border-slate-200/80 shadow-sm p-4 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between"
+        >
           <div className="relative flex-1 max-w-sm">
             <input
               type="text"
@@ -192,10 +214,15 @@ export default function Pengguna() {
               <option value="pengelola_sistem">Pengelola Sistem</option>
             </select>
           </div>
-        </div>
+        </motion.div>
 
         {/* Table */}
-        <div className="bg-white/90 backdrop-blur-md rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3, delay: 0.05 }}
+          className="bg-white/95 rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden"
+        >
           {isLoading ? (
             <div className="py-16 text-center text-slate-400 text-xs">Memuat daftar akun...</div>
           ) : filtered.length === 0 ? (
@@ -281,6 +308,13 @@ export default function Pengguna() {
                                 >
                                   Tolak
                                 </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setHapusTarget(u)}
+                                  className="px-2.5 py-1 bg-white hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 rounded-lg text-[10px] font-bold transition whitespace-nowrap"
+                                >
+                                  Hapus
+                                </button>
                               </>
                             ) : (
                               <>
@@ -300,11 +334,18 @@ export default function Pengguna() {
                                   disabled={mutasiStatusAktif.isPending}
                                   className={`text-[10px] font-semibold px-2 py-1 rounded-lg border transition ${
                                     u.aktif
-                                      ? 'border-rose-200 text-rose-600 hover:bg-rose-50'
+                                      ? 'border-amber-200 text-amber-700 hover:bg-amber-50'
                                       : 'border-emerald-200 text-emerald-600 hover:bg-emerald-50'
                                   }`}
                                 >
                                   {u.aktif ? 'Nonaktifkan' : 'Aktifkan'}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setHapusTarget(u)}
+                                  className="text-[10px] font-semibold px-2.5 py-1 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-600 hover:text-white transition"
+                                >
+                                  Hapus
                                 </button>
                               </>
                             )}
@@ -317,64 +358,140 @@ export default function Pengguna() {
               </table>
             </div>
           )}
-        </div>
+        </motion.div>
       </div>
 
       {/* Modal Preview Kartu Identitas */}
-      {previewData && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4" onClick={tutupPreview}>
-          <div className="bg-white rounded-2xl max-w-xl w-full p-5 space-y-3 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-              <div>
-                <h3 className="text-sm font-bold text-slate-900">{previewData.jenis}</h3>
-                <p className="text-xs text-slate-500">Pendaftar: {previewData.nama}</p>
+      <AnimatePresence>
+        {previewData && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4"
+            onClick={tutupPreview}
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.94, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.94, y: 12 }}
+              transition={{ type: 'spring', stiffness: 380, damping: 26 }}
+              className="bg-white rounded-2xl max-w-xl w-full p-5 space-y-3 shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900">{previewData.jenis}</h3>
+                  <p className="text-xs text-slate-500">Pendaftar: {previewData.nama}</p>
+                </div>
+                <button onClick={tutupPreview} className="text-slate-400 hover:text-slate-700 text-lg font-bold px-2">×</button>
               </div>
-              <button onClick={tutupPreview} className="text-slate-400 hover:text-slate-700 text-lg font-bold px-2">×</button>
-            </div>
-            {previewData.isPdf ? (
-              <iframe src={previewData.url} title="Preview Identitas" className="w-full h-96 rounded-xl border border-slate-200" />
-            ) : (
-              <img src={previewData.url} alt="Kartu Identitas" className="w-full max-h-[70vh] object-contain rounded-xl border border-slate-200 bg-slate-50" />
-            )}
-          </div>
-        </div>
-      )}
+              {previewData.isPdf ? (
+                <iframe src={previewData.url} title="Preview Identitas" className="w-full h-96 rounded-xl border border-slate-200" />
+              ) : (
+                <img src={previewData.url} alt="Kartu Identitas" className="w-full max-h-[70vh] object-contain rounded-xl border border-slate-200 bg-slate-50" />
+              )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Modal Tolak Pendaftaran */}
-      {tolakTarget && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4" onClick={() => setTolakTarget(null)}>
-          <div className="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <div>
-              <h3 className="text-sm font-bold text-slate-900">Tolak Pendaftaran Akun</h3>
-              <p className="text-xs text-slate-500 mt-0.5">Pendaftar: <strong>{tolakTarget.nama}</strong> ({tolakTarget.email})</p>
-            </div>
-            <textarea
-              rows={3}
-              value={alasanTolak}
-              onChange={(e) => setAlasanTolak(e.target.value)}
-              placeholder="Tuliskan alasan penolakan (misal: Foto KTM buram / tidak sesuai)..."
-              className="w-full border border-slate-300 rounded-xl p-3 text-xs focus:outline-none focus:ring-2 focus:ring-rose-400"
-            />
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setTolakTarget(null)}
-                className="px-3.5 py-2 border border-slate-300 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-50"
-              >
-                Batal
-              </button>
-              <button
-                type="button"
-                disabled={!alasanTolak.trim() || mutasiVerifikasi.isPending}
-                onClick={() => mutasiVerifikasi.mutate({ id: tolakTarget.id, keputusan: 'tolak', catatan: alasanTolak.trim() })}
-                className="px-4 py-2 bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white rounded-xl text-xs font-bold"
-              >
-                {mutasiVerifikasi.isPending ? 'Memproses...' : 'Tolak Pendaftaran'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <AnimatePresence>
+        {tolakTarget && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4"
+            onClick={() => setTolakTarget(null)}
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.94, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.94, y: 12 }}
+              transition={{ type: 'spring', stiffness: 380, damping: 26 }}
+              className="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div>
+                <h3 className="text-sm font-bold text-slate-900">Tolak Pendaftaran Akun</h3>
+                <p className="text-xs text-slate-500 mt-0.5">Pendaftar: <strong>{tolakTarget.nama}</strong> ({tolakTarget.email})</p>
+              </div>
+              <textarea
+                rows={3}
+                value={alasanTolak}
+                onChange={(e) => setAlasanTolak(e.target.value)}
+                placeholder="Tuliskan alasan penolakan (misal: Foto KTM buram / tidak sesuai)..."
+                className="w-full border border-slate-300 rounded-xl p-3 text-xs focus:outline-none focus:ring-2 focus:ring-rose-400"
+              />
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setTolakTarget(null)}
+                  className="px-3.5 py-2 border border-slate-300 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  disabled={!alasanTolak.trim() || mutasiVerifikasi.isPending}
+                  onClick={() => mutasiVerifikasi.mutate({ id: tolakTarget.id, keputusan: 'tolak', catatan: alasanTolak.trim() })}
+                  className="px-4 py-2 bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white rounded-xl text-xs font-bold"
+                >
+                  {mutasiVerifikasi.isPending ? 'Memproses...' : 'Tolak Pendaftaran'}
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Modal Konfirmasi Hapus Akun */}
+      <AnimatePresence>
+        {hapusTarget && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4"
+            onClick={() => setHapusTarget(null)}
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.94, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.94, y: 12 }}
+              transition={{ type: 'spring', stiffness: 380, damping: 26 }}
+              className="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div>
+                <h3 className="text-sm font-bold text-rose-700">Hapus Akun Permanen</h3>
+                <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                  Apakah Anda yakin ingin menghapus akun <strong>{hapusTarget.nama}</strong> ({hapusTarget.email}) secara permanen? Tindakan ini tidak dapat dibatalkan.
+                </p>
+              </div>
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setHapusTarget(null)}
+                  className="px-3.5 py-2 border border-slate-300 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  disabled={mutasiHapus.isPending}
+                  onClick={() => mutasiHapus.mutate(hapusTarget.id)}
+                  className="px-4 py-2 bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white rounded-xl text-xs font-bold shadow-xs"
+                >
+                  {mutasiHapus.isPending ? 'Menghapus...' : 'Ya, Hapus Permanen'}
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </PageWrapper>
   );
 }

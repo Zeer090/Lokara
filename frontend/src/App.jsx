@@ -87,6 +87,11 @@ const App = () => {
         <Route path="/register" element={<Daftar />} />
         <Route path="/perlu-pemetaan" element={<PerluPemetaan />} />
 
+        {/* Shared Authenticated Route: Notifikasi (Semua Peran) */}
+        <Route element={<ProtectedRoute allowedRoles={['pengguna', 'pengelola_gedung', 'pengelola_sistem', 'akademik']} />}>
+          <Route path="/notifikasi" element={<Notifikasi />} />
+        </Route>
+
         {/* Role: Pengguna (/app/...) */}
         <Route element={<ProtectedRoute allowedRoles={['pengguna']} />}>
           <Route path="/app" element={<UserDashboard />} />

@@ -124,6 +124,7 @@ Route::middleware(['auth:sanctum', 'peran:pengelola_sistem'])->prefix('sistem')-
     Route::patch('pengguna/{id}/aktif',          [PengelolaSistemController::class, 'ubahStatusAktif']);
     Route::get('pengguna/{id}/identitas',        [PengelolaSistemController::class, 'lihatIdentitas']);
     Route::post('pengguna/{id}/verifikasi',      [PengelolaSistemController::class, 'verifikasiPengguna']);
+    Route::delete('pengguna/{id}',               [PengelolaSistemController::class, 'hapusPengguna']);
 
     // Lokasi
     Route::get('lokasi',                     [PengelolaSistemController::class, 'indexLokasi']);

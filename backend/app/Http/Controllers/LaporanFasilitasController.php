@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\LaporanFasilitas;
 use App\Models\Lokasi;
+use App\Models\Notifikasi;
 use App\Models\PengelolaLokasi;
+use App\Models\Pengguna;
 use App\Services\IntegrasiFasilitasAiService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -58,6 +60,33 @@ class LaporanFasilitasController extends Controller
 
         // Jalankan AI Agent untuk menganalisis foto/keterangan & memperbarui deskripsi fasilitas lokasi
         $analisisAi = $this->integrasiAi->prosesLaporan($laporan);
+
+        // Kirim notifikasi ke pengelola lokasi terkait (atau pengelola sistem)
+        $namaLokasi = $laporan->lokasi?->nama ?? 'Lokasi Kampus';
+        $penerimaIds = $laporan->lokasi_id
+            ? PengelolaLokasi::where('lokasi_id', $laporan->lokasi_id)->pluck('pengguna_id')
+            : collect();
+
+        if ($penerimaIds->isNotEmpty()) {
+            foreach ($penerimaIds as $pid) {
+                Notifikasi::create([
+                    'pengguna_id' => $pid,
+                    'judul'       => 'Laporan Kerusakan Fasilitas Baru',
+                    'isi'         => "Laporan baru di {$namaLokasi}: {$laporan->ringkasan}",
+                    'tautan'      => '/pengelola/laporan-fasilitas',
+                ]);
+            }
+        } else {
+            $sistemIds = Pengguna::where('peran', 'pengelola_sistem')->where('aktif', true)->pluck('id');
+            foreach ($sistemIds as $sid) {
+                Notifikasi::create([
+                    'pengguna_id' => $sid,
+                    'judul'       => 'Laporan Kerusakan Fasilitas Baru',
+                    'isi'         => "Laporan baru di {$namaLokasi}: {$laporan->ringkasan}",
+                    'tautan'      => '/sistem/laporan-fasilitas',
+                ]);
+            }
+        }
 
         return response()->json([
             'pesan'       => 'Laporan kerusakan fasilitas berhasil dikirim dan status fasilitas lokasi telah diperbarui oleh AI.',

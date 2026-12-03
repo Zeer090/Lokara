@@ -6,6 +6,7 @@ use App\Models\LaporanFasilitas;
 use App\Models\LogAgent;
 use App\Models\LogAksesDokumen;
 use App\Models\Lokasi;
+use App\Models\Notifikasi;
 use App\Models\Pengaturan;
 use App\Models\PengelolaLokasi;
 use App\Models\Pengguna;
@@ -109,6 +110,12 @@ class PengelolaSistemController extends Controller
         ]);
 
         if ($keputusan === 'setujui') {
+            Notifikasi::create([
+                'pengguna_id' => $target->id,
+                'judul'       => 'Akun Berhasil Diverifikasi',
+                'isi'         => "Selamat datang {$target->nama}! Akun Anda telah diverifikasi dan diaktifkan oleh Admin Sistem.",
+                'tautan'      => '/',
+            ]);
             $whatsApp->kirimPesan(
                 $target->no_hp,
                 "*SMARTSPACE POLINELA - Akun Diverifikasi*\n\n"
@@ -129,6 +136,80 @@ class PengelolaSistemController extends Controller
                 ? "Akun {$target->nama} berhasil diverifikasi dan diaktifkan."
                 : "Pendaftaran akun {$target->nama} telah ditolak.",
             'pengguna' => $target->fresh(),
+        ]);
+    }
+
+    /**
+     * DELETE /api/sistem/pengguna/{id}
+     * Hapus akun pengguna secara permanen beserta relasinya.
+     */
+    public function hapusPengguna(Request $request, string $id): JsonResponse
+    {
+        $target = Pengguna::findOrFail($id);
+        $currentUser = $request->user();
+
+        if ($target->id === $currentUser->id) {
+            return response()->json([
+                'galat' => 'Anda tidak dapat menghapus akun Anda sendiri yang sedang digunakan.',
+            ], 422);
+        }
+
+        if ($target->peran === 'pengelola_sistem' && $target->aktif) {
+            $sistemCount = Pengguna::where('peran', 'pengelola_sistem')->where('aktif', true)->count();
+            if ($sistemCount <= 1) {
+                return response()->json([
+                    'galat' => 'Tidak dapat menghapus satu-satunya pengelola sistem yang aktif.',
+                ], 422);
+            }
+        }
+
+        $namaTarget = $target->nama;
+        $pathIdentitas = $target->path_identitas;
+
+        DB::transaction(function () use ($target, $currentUser) {
+            // Alihkan referensi audit/penugasan milik admin ke admin penghapus agar riwayat sistem tetap utuh
+            DB::table('pengelola_lokasi')->where('ditugaskan_oleh', $target->id)->update(['ditugaskan_oleh' => $currentUser->id]);
+            DB::table('acara_kampus')->where('didaftarkan_oleh', $target->id)->update(['didaftarkan_oleh' => $currentUser->id]);
+            DB::table('kasus_penggusuran')->where('dibuat_oleh', $target->id)->update(['dibuat_oleh' => $currentUser->id]);
+            DB::table('academic_schedule_uploads')->where('uploaded_by_user_id', $target->id)->update(['uploaded_by_user_id' => $currentUser->id]);
+            DB::table('pengguna')->where('diverifikasi_oleh', $target->id)->update(['diverifikasi_oleh' => null]);
+            DB::table('memo_riwayat')->where('oleh', $target->id)->update(['oleh' => null]);
+            DB::table('laporan_fasilitas')->where('pelapor_id', $target->id)->update(['pelapor_id' => null]);
+            DB::table('percakapan_info')->where('pengguna_id', $target->id)->update(['pengguna_id' => null]);
+
+            // Hapus data reservasi milik target secara berurutan
+            $resIds = DB::table('reservasi')->where('pengguna_id', $target->id)->pluck('id');
+            if ($resIds->isNotEmpty()) {
+                $kasusIds = DB::table('kasus_penggusuran')->whereIn('reservasi_id', $resIds)->pluck('id');
+                if ($kasusIds->isNotEmpty()) {
+                    DB::table('pesan_negosiasi')->whereIn('kasus_id', $kasusIds)->delete();
+                    DB::table('usulan_agent')->whereIn('kasus_id', $kasusIds)->delete();
+                    DB::table('log_agent')->whereIn('kasus_id', $kasusIds)->delete();
+                    DB::table('kasus_penggusuran')->whereIn('id', $kasusIds)->delete();
+                }
+                $memoIds = DB::table('memo')->whereIn('reservasi_id', $resIds)->pluck('id');
+                if ($memoIds->isNotEmpty()) {
+                    DB::table('memo_riwayat')->whereIn('memo_id', $memoIds)->delete();
+                    DB::table('memo')->whereIn('id', $memoIds)->delete();
+                }
+                DB::table('slot_terkunci')->whereIn('reservasi_id', $resIds)->delete();
+                DB::table('reservasi')->whereIn('id', $resIds)->delete();
+            }
+
+            DB::table('surat')->where('pengguna_id', $target->id)->delete();
+            DB::table('log_akses_dokumen')->where('pengguna_id', $target->id)->delete();
+            DB::table('pengelola_lokasi')->where('pengguna_id', $target->id)->delete();
+            DB::table('notifikasi')->where('pengguna_id', $target->id)->delete();
+            $target->tokens()->delete();
+            $target->delete();
+        });
+
+        if ($pathIdentitas) {
+            Storage::disk('local')->delete('private/' . ltrim($pathIdentitas, '/'));
+        }
+
+        return response()->json([
+            'pesan' => "Akun {$namaTarget} berhasil dihapus secara permanen.",
         ]);
     }
 
