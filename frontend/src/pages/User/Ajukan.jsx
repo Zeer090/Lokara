@@ -645,7 +645,7 @@ Waktu Peminjaman Ruangan (Bebas) <span className="text-rose-500">*</span>
             <div className="p-4 bg-blue-50/50 border border-blue-200 rounded-2xl space-y-3">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <label className="block text-xs font-bold text-blue-950">
-                  Surat Permohonan Resmi {tipePeminjaman === 'ruangan' ? '(Event Kegiatan) ' : ''}(Format PDF, Maks. 5 MB) <span className="text-rose-500">*</span>
+                  Surat Permohonan Resmi {tipePeminjaman === 'ruangan' ? '(Event Kegiatan) ' : ''}(Format PDF, Maks. 1 MB) <span className="text-rose-500">*</span>
                 </label>
                 <div className="inline-flex flex-wrap bg-blue-100/80 p-0.5 rounded-lg text-[11px] font-semibold gap-0.5">
                   <button
@@ -675,7 +675,15 @@ Waktu Peminjaman Ruangan (Bebas) <span className="text-rose-500">*</span>
                     type="file"
                     accept=".pdf"
                     onChange={(e) => {
-                      setFileSurat(e.target.files[0] || null);
+                      const f = e.target.files[0] || null;
+                      if (f && f.size > 1024 * 1024) {
+                        setErrorMsg('Ukuran berkas PDF maksimal 1 MB. Gunakan fitur Scan Surat agar otomatis terkompres di bawah 1 MB.');
+                        e.target.value = '';
+                        setFileSurat(null);
+                        return;
+                      }
+                      setErrorMsg('');
+                      setFileSurat(f);
                       setCamPreviewUrl('');
                     }}
                     className="block w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-100 file:text-blue-700 hover:file:bg-blue-200"

@@ -465,9 +465,9 @@ export default function CamScannerModal({ open, onClose, onSelesaiPdf }) {
     }
   };
 
-  const handleSelesai = () => {
+  const handleSelesai = async () => {
     if (halamanList.length === 0) return;
-    const pdfFile = gabungHalamanJadiPdf(halamanList, `camscanner_surat_${Date.now()}.pdf`);
+    const pdfFile = await gabungHalamanJadiPdf(halamanList, `camscanner_surat_${Date.now()}.pdf`);
     onSelesaiPdf(pdfFile, halamanList[0]?.previewDataUrl || '', halamanList.length);
     handleTutup();
   };

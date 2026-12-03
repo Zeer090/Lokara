@@ -20,7 +20,7 @@ class DaftarRequest extends FormRequest
             'peran'           => ['required', 'in:pengguna,akademik,pengelola_gedung,pengelola_sistem'],
             'organisasi'      => ['nullable', 'string', 'max:160'],
             'no_hp'           => ['required', 'string', 'min:9', 'max:20', 'regex:/^[0-9+\-\s]{9,20}$/'],
-            'kartu_identitas' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
+            'kartu_identitas' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:1024'],
         ];
     }
 
@@ -45,7 +45,7 @@ class DaftarRequest extends FormRequest
             'no_hp.regex'              => 'Format nomor HP / WhatsApp tidak valid.',
             'kartu_identitas.required' => 'Kartu identitas (KTM / Kartu Identitas Pengajar) wajib diunggah.',
             'kartu_identitas.mimes'    => 'Kartu identitas harus berformat JPG, PNG, atau PDF.',
-            'kartu_identitas.max'      => 'Ukuran kartu identitas maksimal 5 MB.',
+            'kartu_identitas.max'      => 'Ukuran kartu identitas maksimal 1 MB.',
         ];
     }
 }

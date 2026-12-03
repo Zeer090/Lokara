@@ -50,14 +50,15 @@ class DocumentService
      * - Ekstensi .pdf
      * - MIME application/pdf
      * - Magic bytes %PDF-
-     * - Ukuran maksimal MAX_PDF_MB (default 5 MB)
+     * - Ukuran maksimal MAX_PDF_MB (default 1 MB)
      */
     public function validatePdfUpload(UploadedFile $file): void
     {
-        $maxBytes = (int) env('MAX_PDF_MB', 5) * 1024 * 1024;
+        $maxMb = (int) env('MAX_PDF_MB', 1);
+        $maxBytes = $maxMb * 1024 * 1024;
 
         if ($file->getSize() > $maxBytes) {
-            throw new HttpException(413, 'Ukuran berkas PDF melebihi batas maksimal 5 MB.');
+            throw new HttpException(413, "Ukuran berkas PDF melebihi batas maksimal {$maxMb} MB.");
         }
 
         $extension = strtolower($file->getClientOriginalExtension());

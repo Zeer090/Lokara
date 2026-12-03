@@ -262,7 +262,7 @@ export async function prosesHalamanScan(
   const sw = appliedCropBox ? Math.min(srcW - sx, Math.round(appliedCropBox.w * srcW)) : srcW;
   const sh = appliedCropBox ? Math.min(srcH - sy, Math.round(appliedCropBox.h * srcH)) : srcH;
 
-  const MAX_DIM = 1600;
+  const MAX_DIM = 1400;
   let w = sw;
   let h = sh;
   if (w > MAX_DIM || h > MAX_DIM) {
@@ -342,7 +342,7 @@ export async function prosesHalamanScan(
     ctx.putImageData(imageData, 0, 0);
   }
 
-  const jpegDataUrl = canvas.toDataURL('image/jpeg', 0.90);
+  const jpegDataUrl = canvas.toDataURL('image/jpeg', 0.80);
   const jpegBytes = base64KeUint8Array(jpegDataUrl.split(',')[1]);
 
   return {
@@ -354,14 +354,64 @@ export async function prosesHalamanScan(
   };
 }
 
+const MAX_PDF_BYTES = 980 * 1024; // Target <= 980 KB agar selalu di bawah batas 1 MB
+
+async function kompresHalaman(hal, scaleFactor, quality) {
+  const src = hal.previewDataUrl;
+  if (!src) return hal;
+  const img = await new Promise((resolve, reject) => {
+    const im = new Image();
+    im.onload = () => resolve(im);
+    im.onerror = reject;
+    im.src = src;
+  });
+  const w = Math.max(320, Math.round(hal.width * scaleFactor));
+  const h = Math.max(320, Math.round(hal.height * scaleFactor));
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, w, h);
+  ctx.drawImage(img, 0, 0, w, h);
+  const dataUrl = c.toDataURL('image/jpeg', quality);
+  return {
+    ...hal,
+    width: w,
+    height: h,
+    previewDataUrl: dataUrl,
+    jpegBytes: base64KeUint8Array(dataUrl.split(',')[1]),
+  };
+}
+
 /**
- * Menggabungkan satu atau beberapa halaman hasil scan menjadi 1 file PDF A4 standar.
+ * Menggabungkan satu atau beberapa halaman hasil scan menjadi 1 file PDF A4 standar
+ * dengan kompresi otomatis agar ukuran total tidak melebihi 1 MB.
  */
-export function gabungHalamanJadiPdf(halamanList, namaFile = 'camscanner_surat.pdf') {
+export async function gabungHalamanJadiPdf(halamanList, namaFile = 'camscanner_surat.pdf') {
   if (!halamanList || halamanList.length === 0) {
     throw new Error('Minimal 1 halaman diperlukan untuk membuat PDF.');
   }
-  const pdfBytes = rakitMultiPagePdfA4(halamanList);
+
+  let currentPages = halamanList;
+  let pdfBytes = rakitMultiPagePdfA4(currentPages);
+
+  const steps = [
+    { scale: 0.9, quality: 0.72 },
+    { scale: 0.8, quality: 0.60 },
+    { scale: 0.68, quality: 0.50 },
+    { scale: 0.55, quality: 0.42 },
+    { scale: 0.45, quality: 0.35 },
+  ];
+
+  for (const step of steps) {
+    if (pdfBytes.length <= MAX_PDF_BYTES) break;
+    currentPages = await Promise.all(
+      halamanList.map((h) => kompresHalaman(h, step.scale, step.quality))
+    );
+    pdfBytes = rakitMultiPagePdfA4(currentPages);
+  }
+
   return new File([pdfBytes], namaFile, { type: 'application/pdf' });
 }
 
@@ -373,7 +423,7 @@ export async function gambarKeScanPdf(fileOrBlob, { modeDokumen = true, namaFile
     filterMode: modeDokumen ? 'magic' : 'asli',
     autoCrop: true,
   });
-  const pdfFile = gabungHalamanJadiPdf([hasil], namaFile);
+  const pdfFile = await gabungHalamanJadiPdf([hasil], namaFile);
   return {
     pdfFile,
     previewDataUrl: hasil.previewDataUrl,

@@ -255,7 +255,7 @@ export default function Daftar() {
                   className="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-700"
                 />
                 <p className="text-[11px] text-blue-700">
-                  Format JPG, PNG, atau PDF (maks. 5 MB). Berkas akan diverifikasi Admin Sistem sebelum akun aktif.
+                  Format JPG, PNG, atau PDF (maks. 1 MB). Berkas akan diverifikasi Admin Sistem sebelum akun aktif.
                 </p>
               </div>
 
