@@ -148,7 +148,7 @@ class EvictionService
                     'tautan'      => "/app/negosiasi/{$kasus->id}",
                 ]);
 
-                $waTarget = $r->no_hp_pemohon ?: $r->pengguna?->no_hp;
+                $waTarget = $r->pengguna?->no_hp ?: $r->no_hp_pemohon;
                 $lokasiNama = $r->lokasi?->nama ?? 'gedung/ruangan kampus';
                 DB::afterCommit(function () use ($waTarget, $r, $lokasiNama, $acara, $alasan) {
                     $this->whatsApp->kirimPesan(
@@ -241,7 +241,7 @@ class EvictionService
                 'tautan'      => "/app/negosiasi/{$kasus->id}",
             ]);
 
-            $waTarget = $reservasi->no_hp_pemohon ?: $reservasi->pengguna?->no_hp;
+            $waTarget = $reservasi->pengguna?->no_hp ?: $reservasi->no_hp_pemohon;
             $lokasiNama = $reservasi->lokasi?->nama ?? 'gedung/ruangan kampus';
             DB::afterCommit(function () use ($waTarget, $reservasi, $lokasiNama, $alasan) {
                 $this->whatsApp->kirimPesan(

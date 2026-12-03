@@ -20,8 +20,10 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class ReservationService
 {
-    public function __construct(protected DocumentService $documentService)
-    {
+    public function __construct(
+        protected DocumentService $documentService,
+        protected WhatsAppService $whatsApp
+    ) {
     }
 
     /**
@@ -186,6 +188,19 @@ class ReservationService
                 'tautan'      => "/app/reservasi/{$reservasi->id}",
             ]);
 
+            $waTarget = $user->no_hp ?: $reservasi->no_hp_pemohon;
+            $mulaiTxt = $mulai->copy()->timezone('Asia/Jakarta')->format('d/m/Y H:i');
+            DB::afterCommit(function () use ($waTarget, $kode, $lokasi, $mulaiTxt) {
+                $this->whatsApp->kirimPesan(
+                    $waTarget,
+                    "*SMARTSPACE POLINELA - Peminjaman Ruangan Disetujui*\n\n"
+                    . "Kode: {$kode}\n"
+                    . "Ruangan: {$lokasi->nama}\n"
+                    . "Jadwal: {$mulaiTxt} WIB\n\n"
+                    . "Status peminjaman Anda telah *DISETUJUI OTOMATIS* oleh sistem."
+                );
+            });
+
             return $reservasi->load(['lokasi', 'slotTerkunci']);
         });
     }
@@ -337,6 +352,16 @@ class ReservationService
                 'isi'         => "Reservasi {$reservasi->kode} telah berhasil dibatalkan.",
                 'tautan'      => "/app/reservasi/{$reservasi->id}",
             ]);
+
+            $waTarget = $user->no_hp ?: $reservasi->no_hp_pemohon;
+            DB::afterCommit(function () use ($waTarget, $reservasi) {
+                $this->whatsApp->kirimPesan(
+                    $waTarget,
+                    "*SMARTSPACE POLINELA - Reservasi Dibatalkan*\n\n"
+                    . "Kode: {$reservasi->kode}\n"
+                    . "Status peminjaman Anda telah diubah menjadi *DIBATALKAN*."
+                );
+            });
 
             return $reservasi;
         });

@@ -116,7 +116,7 @@ class ApprovalService
                 'tautan'      => "/app/reservasi/{$reservasi->id}",
             ]);
 
-            $nomorWa = $reservasi->no_hp_pemohon ?: $reservasi->pengguna?->no_hp;
+            $nomorWa = $reservasi->pengguna?->no_hp ?: $reservasi->no_hp_pemohon;
             $mulaiTxt = Carbon::parse($reservasi->mulai)->timezone('Asia/Jakarta')->format('d/m/Y H:i');
             DB::afterCommit(function () use ($nomorWa, $reservasi, $mulaiTxt) {
                 $this->whatsApp->kirimPesan(
@@ -167,7 +167,7 @@ class ApprovalService
             'tautan'      => "/app/reservasi/{$reservasi->id}",
         ]);
 
-        $nomorWa = $reservasi->no_hp_pemohon ?: $reservasi->pengguna?->no_hp;
+        $nomorWa = $reservasi->pengguna?->no_hp ?: $reservasi->no_hp_pemohon;
         $this->whatsApp->kirimPesan(
             $nomorWa,
             "*SMARTSPACE POLINELA - Pengajuan Ditolak*\n\n"
@@ -265,7 +265,22 @@ class ApprovalService
                 'tautan'      => "/app/reservasi/{$reservasi->id}",
             ]);
 
-            return $reservasi->fresh(['lokasi', 'memoAktif', 'slotTerkunci']);
+            $reservasiTerbaru = $reservasi->fresh(['lokasi', 'memoAktif', 'slotTerkunci', 'pengguna']);
+            $nomorWa = $reservasiTerbaru->pengguna?->no_hp ?: $reservasiTerbaru->no_hp_pemohon;
+            $mulaiTxt = Carbon::parse($reservasiTerbaru->mulai)->timezone('Asia/Jakarta')->format('d/m/Y H:i');
+            DB::afterCommit(function () use ($nomorWa, $reservasiTerbaru, $mulaiTxt, $alasanPerubahan) {
+                $this->whatsApp->kirimPesan(
+                    $nomorWa,
+                    "*SMARTSPACE POLINELA - Pengajuan Disetujui (Dengan Penyesuaian)*\n\n"
+                    . "Kode: {$reservasiTerbaru->kode}\n"
+                    . "Lokasi: {$reservasiTerbaru->lokasi->nama}\n"
+                    . "Jadwal Baru: {$mulaiTxt} WIB\n"
+                    . "Catatan: {$alasanPerubahan}\n\n"
+                    . "Silakan cek aplikasi untuk mengunduh memo resmi."
+                );
+            });
+
+            return $reservasiTerbaru;
         });
     }
 
