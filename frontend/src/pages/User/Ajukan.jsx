@@ -62,7 +62,8 @@ const Ajukan = () => {
 
   const [tipePeminjaman, setTipePeminjaman] = useState(initialJenis);
   const [lokasiId, setLokasiId] = useState(initialLokasiId);
-  const [tanggal, setTanggal] = useState(todayStr);
+  const [tanggalMulai, setTanggalMulai] = useState(todayStr);
+  const [tanggalSelesai, setTanggalSelesai] = useState(todayStr);
   const [sesiAktif, setSesiAktif] = useState('sesi1');
   const [jamMulai, setJamMulai] = useState('08:00');
   const [jamSelesai, setJamSelesai] = useState('15:00');
@@ -96,7 +97,7 @@ const Ajukan = () => {
   }, [initialLokasiId, daftarLokasi]);
 
   // Ambil jadwal terisi bulan terpilih untuk lokasi yang dipilih (sama dengan Kalender)
-  const currentMonth = tanggal ? tanggal.slice(0, 7) : todayStr.slice(0, 7);
+  const currentMonth = tanggalMulai ? tanggalMulai.slice(0, 7) : todayStr.slice(0, 7);
   const { data: eventsLokasi = [], isLoading: loadingJadwal } = useQuery({
     queryKey: ['ajukan_kalender_lokasi', currentMonth, lokasiId],
     queryFn: async () => {
@@ -110,18 +111,18 @@ const Ajukan = () => {
   });
 
   const jadwalHariIni = useMemo(() => {
-    if (!tanggal || !eventsLokasi.length) return [];
+    if (!tanggalMulai || !tanggalSelesai || !eventsLokasi.length) return [];
     return eventsLokasi.filter((ev) => {
       if (!ev.start || !ev.end) return false;
       const s = ev.start.slice(0, 10);
       const e = ev.end.slice(0, 10);
-      return s <= tanggal && e >= tanggal;
+      return s <= tanggalSelesai && e >= tanggalMulai;
     });
-  }, [eventsLokasi, tanggal]);
+  }, [eventsLokasi, tanggalMulai, tanggalSelesai]);
 
-  // 7-hari date strip (mulai dari hari ini atau sekitar tanggal dipilih)
+  // 7-hari date strip (mulai dari hari ini atau sekitar tanggal mulai dipilih)
   const dateStrip = useMemo(() => {
-    const baseStr = tanggal >= todayStr ? tanggal : todayStr;
+    const baseStr = tanggalMulai >= todayStr ? tanggalMulai : todayStr;
     const [y, m, d] = baseStr.split('-').map(Number);
     const base = new Date(y, m - 1, d);
     const list = [];
@@ -134,7 +135,14 @@ const Ajukan = () => {
       list.push(`${dy}-${dm}-${dd}`);
     }
     return list;
-  }, [tanggal, todayStr]);
+  }, [tanggalMulai, todayStr]);
+
+  const handleUbahTanggalMulai = (val) => {
+    setTanggalMulai(val);
+    if (!tanggalSelesai || val > tanggalSelesai) {
+      setTanggalSelesai(val);
+    }
+  };
 
   const lokasiTersedia = daftarLokasi.filter((l) => l.jenis === tipePeminjaman);
   const selectedLokasi = daftarLokasi.find((l) => l.id === lokasiId);
@@ -186,17 +194,23 @@ const Ajukan = () => {
     e.preventDefault();
     setErrorMsg('');
 
-    if (!lokasiId || !tanggal || !jamMulai || !jamSelesai || !tujuan || !noHp.trim()) {
+    if (!lokasiId || !tanggalMulai || !tanggalSelesai || !jamMulai || !jamSelesai || !tujuan || !noHp.trim()) {
       setErrorMsg('Mohon lengkapi semua kolom wajib termasuk Nomor HP / WhatsApp.');
       return;
     }
 
+    if (tanggalSelesai < tanggalMulai) {
+      setErrorMsg('Tanggal selesai tidak boleh lebih awal dari tanggal mulai.');
+      return;
+    }
+
+    const satuHari = tanggalMulai === tanggalSelesai;
     if (tipePeminjaman === 'gedung') {
-      if (jamMulai < sesiObj.minMulai || jamSelesai > sesiObj.maxSelesai || jamSelesai <= jamMulai) {
+      if (jamMulai < sesiObj.minMulai || jamSelesai > sesiObj.maxSelesai || (satuHari && jamSelesai <= jamMulai)) {
         setErrorMsg(`Waktu peminjaman gedung untuk ${sesiObj.nama} harus berada di antara ${sesiObj.minMulai} – ${sesiObj.maxSelesai} WIB.`);
         return;
       }
-    } else if (jamSelesai <= jamMulai) {
+    } else if (satuHari && jamSelesai <= jamMulai) {
       setErrorMsg('Jam selesai harus lebih akhir daripada jam mulai.');
       return;
     }
@@ -217,8 +231,8 @@ const Ajukan = () => {
     try {
       const formData = new FormData();
       formData.append('lokasi_id', lokasiId);
-      formData.append('mulai', `${tanggal} ${jamMulai}:00`);
-      formData.append('selesai', `${tanggal} ${jamSelesai}:00`);
+      formData.append('mulai', `${tanggalMulai} ${jamMulai}:00`);
+      formData.append('selesai', `${tanggalSelesai} ${jamSelesai}:00`);
       formData.append('keperluan', tujuan);
       formData.append('no_hp', noHp.trim());
       formData.append('kegiatan_ormawa', tipePeminjaman === 'ruangan' && kegiatanOrmawa ? '1' : '0');
@@ -376,37 +390,66 @@ const Ajukan = () => {
             </select>
           </div>
 
-          {/* 2. Tanggal Kegiatan (Style Kalender + Date Strip) */}
+          {/* 2. Jangka Waktu Kegiatan (Tanggal Mulai s/d Tanggal Selesai + Date Strip) */}
           <div className="p-4 bg-slate-50/80 rounded-2xl border border-slate-200/80 space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-Tanggal Kegiatan <span className="text-rose-500">*</span>
+                Jangka Waktu Kegiatan <span className="text-rose-500">*</span>
               </label>
-              <input
-                type="date"
-                value={tanggal}
-                onChange={(e) => setTanggal(e.target.value)}
-                min={todayStr}
-                className="bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                required
-              />
+              <span className="text-[11px] text-slate-500 font-medium">
+                {tanggalMulai === tanggalSelesai
+                  ? '1 hari (isi Tanggal Selesai lebih akhir jika lebih dari 1 hari)'
+                  : `${Math.max(1, Math.round((new Date(tanggalSelesai) - new Date(tanggalMulai)) / 86400000) + 1)} hari`}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                  Tanggal Mulai <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="date"
+                  value={tanggalMulai}
+                  onChange={(e) => handleUbahTanggalMulai(e.target.value)}
+                  min={todayStr}
+                  className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                  Tanggal Selesai <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="date"
+                  value={tanggalSelesai}
+                  onChange={(e) => setTanggalSelesai(e.target.value)}
+                  min={tanggalMulai || todayStr}
+                  className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  required
+                />
+              </div>
             </div>
 
             {/* 7-Day Date Strip — smooth liquid selection */}
             <div className="grid grid-cols-7 gap-1.5">
               {dateStrip.map((dStr) => {
-                const aktif = dStr === tanggal;
+                const aktif = dStr === tanggalMulai;
+                const dalamRentang = dStr > tanggalMulai && dStr <= tanggalSelesai;
                 return (
                   <motion.button
                     key={dStr}
                     type="button"
-                    onClick={() => setTanggal(dStr)}
+                    onClick={() => handleUbahTanggalMulai(dStr)}
                     whileHover={{ scale: 1.05, y: -2 }}
                     whileTap={{ scale: 0.93 }}
                     transition={{ type: 'spring', stiffness: 380, damping: 22 }}
                     className={`relative py-2 px-1 rounded-xl text-center border overflow-hidden ${
                       aktif
                         ? 'text-white border-blue-600 shadow-md shadow-blue-500/20'
+                        : dalamRentang
+                        ? 'bg-blue-100/80 text-blue-900 border-blue-300'
                         : 'bg-white text-slate-700 border-slate-200 hover:border-blue-300 hover:bg-blue-50/40'
                     }`}
                   >
@@ -418,7 +461,7 @@ Tanggal Kegiatan <span className="text-rose-500">*</span>
                         transition={{ type: 'spring', stiffness: 320, damping: 26 }}
                       />
                     )}
-                    <span className={`relative z-10 block text-[10px] font-medium ${aktif ? 'text-blue-100' : 'text-slate-400'}`}>
+                    <span className={`relative z-10 block text-[10px] font-medium ${aktif ? 'text-blue-100' : dalamRentang ? 'text-blue-600' : 'text-slate-400'}`}>
                       {getHariShort(dStr)}
                     </span>
                     <span className="relative z-10 block text-sm font-extrabold mt-0.5">{dStr.slice(8, 10)}</span>
