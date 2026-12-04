@@ -245,9 +245,46 @@ Reservasi Ini Mengalami Konflik / Tergusur
           </div>
         </div>
 
+        {/* Notice Pengambilan Memo Manual (H-3) untuk alur persetujuan manual */}
+        {isDisetujui && reservasi.alur_persetujuan === 'manual' && (
+          <div className="bg-amber-50/90 border border-amber-200 rounded-xl p-4 text-sm text-amber-900 space-y-1.5">
+            <p className="font-bold text-amber-950">
+              Pengambilan Memo Resmi Manual (Minimal H-3)
+            </p>
+            <p className="text-xs leading-relaxed text-amber-800">
+              Pengajuan Anda telah disetujui. Silakan ambil memo resmi secara manual di{' '}
+              <span className="font-semibold">Ruangan Pengelola Gedung (Bu Eci)</span>{' '}
+              minimal <span className="font-semibold">H-3</span> sebelum tanggal awal kegiatan.
+            </p>
+            <div className="pt-1 flex flex-wrap gap-x-5 gap-y-1 text-xs text-amber-900">
+              {reservasi.memo_aktif?.nomor_memo && (
+                <span>
+                  <strong>Nomor Memo:</strong>{' '}
+                  <span className="font-mono font-semibold">{reservasi.memo_aktif.nomor_memo}</span>
+                </span>
+              )}
+              {reservasi.mulai && (
+                <span>
+                  <strong>Batas Ambil (H-3):</strong>{' '}
+                  <span className="font-semibold">
+                    {new Date(new Date(reservasi.mulai).getTime() - 3 * 24 * 60 * 60 * 1000).toLocaleString('id-ID', {
+                      day: '2-digit',
+                      month: 'long',
+                      year: 'numeric',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}{' '}
+                    WIB
+                  </span>
+                </span>
+              )}
+            </div>
+          </div>
+        )}
+
         {/* Action Buttons */}
         <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center gap-2.5">
-          {isDisetujui && (
+          {isDisetujui && reservasi.alur_persetujuan !== 'manual' && reservasi.memo_aktif && (
             <button
               onClick={handleUnduhMemo}
               disabled={downloading}

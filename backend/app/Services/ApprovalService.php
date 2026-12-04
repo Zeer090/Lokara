@@ -109,23 +109,27 @@ class ApprovalService
             }
 
             // 8. Kirim notifikasi persetujuan kepada pengguna
+            $batasAmbilMemo = Carbon::parse($reservasi->mulai)->timezone('Asia/Jakarta')->subDays(3)->locale('id')->translatedFormat('d F Y, H:i');
             Notifikasi::create([
                 'pengguna_id' => $reservasi->pengguna_id,
-                'judul'       => 'Reservasi Disetujui',
-                'isi'         => "Pengajuan {$reservasi->lokasi->nama} ({$reservasi->kode}) telah disetujui oleh {$approver->nama}. Memo resmi telah diterbitkan.",
+                'judul'       => 'Reservasi Disetujui - Ambil Memo Minimal H-3',
+                'isi'         => "Pengajuan {$reservasi->lokasi->nama} ({$reservasi->kode}) telah disetujui oleh {$approver->nama}. Nomor Memo: {$memo->nomor_memo}. Silakan ambil memo resmi secara manual di Ruangan Pengelola Gedung (Bu Eci) minimal H-3 sebelum tanggal awal kegiatan (paling lambat {$batasAmbilMemo} WIB).",
                 'tautan'      => "/app/reservasi/{$reservasi->id}",
             ]);
 
             $nomorWa = $reservasi->pengguna?->no_hp ?: $reservasi->no_hp_pemohon;
             $mulaiTxt = Carbon::parse($reservasi->mulai)->timezone('Asia/Jakarta')->format('d/m/Y H:i');
-            DB::afterCommit(function () use ($nomorWa, $reservasi, $mulaiTxt) {
+            $batasAmbilWa = Carbon::parse($reservasi->mulai)->timezone('Asia/Jakarta')->subDays(3)->format('d/m/Y H:i');
+            DB::afterCommit(function () use ($nomorWa, $reservasi, $mulaiTxt, $batasAmbilWa, $memo) {
                 $this->whatsApp->kirimPesan(
                     $nomorWa,
                     "*SMARTSPACE POLINELA - Pengajuan Disetujui*\n\n"
                     . "Kode: {$reservasi->kode}\n"
+                    . "Nomor Memo: {$memo->nomor_memo}\n"
                     . "Lokasi: {$reservasi->lokasi->nama}\n"
                     . "Jadwal: {$mulaiTxt} WIB\n\n"
-                    . "Pengajuan Anda telah *DISETUJUI* oleh Bu Eci (Pengelola Reservasi). Silakan cek aplikasi untuk mengunduh memo resmi."
+                    . "Pengajuan Anda telah *DISETUJUI* oleh Bu Eci (Pengelola Reservasi).\n"
+                    . "Silakan ambil memo resmi secara manual di *Ruangan Pengelola Gedung (Bu Eci)* minimal *H-3* sebelum tanggal awal kegiatan (paling lambat *{$batasAmbilWa} WIB*)."
                 );
             });
 
@@ -258,25 +262,31 @@ class ApprovalService
                 'alasan'      => 'Disetujui dengan penyesuaian: ' . $alasanPerubahan,
             ]);
 
+            $reservasiTerbaru = $reservasi->fresh(['lokasi', 'memoAktif', 'slotTerkunci', 'pengguna']);
+            $batasAmbilMemo = Carbon::parse($reservasiTerbaru->mulai)->timezone('Asia/Jakarta')->subDays(3)->locale('id')->translatedFormat('d F Y, H:i');
+            $nomorMemoTxt = $reservasiTerbaru->memoAktif?->nomor_memo ? " Nomor Memo: {$reservasiTerbaru->memoAktif->nomor_memo}." : '';
+
             Notifikasi::create([
                 'pengguna_id' => $reservasi->pengguna_id,
-                'judul'       => 'Reservasi Disetujui dengan Penyesuaian Jadwal',
-                'isi'         => "Pengajuan {$reservasi->kode} disetujui dengan penyesuaian oleh pengelola. Catatan: {$alasanPerubahan}",
+                'judul'       => 'Reservasi Disetujui (Penyesuaian) - Ambil Memo Minimal H-3',
+                'isi'         => "Pengajuan {$reservasi->kode} disetujui dengan penyesuaian oleh pengelola.{$nomorMemoTxt} Catatan: {$alasanPerubahan}. Silakan ambil memo resmi secara manual di Ruangan Pengelola Gedung (Bu Eci) minimal H-3 sebelum tanggal awal kegiatan (paling lambat {$batasAmbilMemo} WIB).",
                 'tautan'      => "/app/reservasi/{$reservasi->id}",
             ]);
 
-            $reservasiTerbaru = $reservasi->fresh(['lokasi', 'memoAktif', 'slotTerkunci', 'pengguna']);
             $nomorWa = $reservasiTerbaru->pengguna?->no_hp ?: $reservasiTerbaru->no_hp_pemohon;
             $mulaiTxt = Carbon::parse($reservasiTerbaru->mulai)->timezone('Asia/Jakarta')->format('d/m/Y H:i');
-            DB::afterCommit(function () use ($nomorWa, $reservasiTerbaru, $mulaiTxt, $alasanPerubahan) {
+            $batasAmbilWa = Carbon::parse($reservasiTerbaru->mulai)->timezone('Asia/Jakarta')->subDays(3)->format('d/m/Y H:i');
+            DB::afterCommit(function () use ($nomorWa, $reservasiTerbaru, $mulaiTxt, $batasAmbilWa, $alasanPerubahan) {
+                $memoLine = $reservasiTerbaru->memoAktif?->nomor_memo ? "Nomor Memo: {$reservasiTerbaru->memoAktif->nomor_memo}\n" : '';
                 $this->whatsApp->kirimPesan(
                     $nomorWa,
                     "*SMARTSPACE POLINELA - Pengajuan Disetujui (Dengan Penyesuaian)*\n\n"
                     . "Kode: {$reservasiTerbaru->kode}\n"
+                    . $memoLine
                     . "Lokasi: {$reservasiTerbaru->lokasi->nama}\n"
                     . "Jadwal Baru: {$mulaiTxt} WIB\n"
                     . "Catatan: {$alasanPerubahan}\n\n"
-                    . "Silakan cek aplikasi untuk mengunduh memo resmi."
+                    . "Silakan ambil memo resmi secara manual di *Ruangan Pengelola Gedung (Bu Eci)* minimal *H-3* sebelum tanggal awal kegiatan (paling lambat *{$batasAmbilWa} WIB*)."
                 );
             });
 

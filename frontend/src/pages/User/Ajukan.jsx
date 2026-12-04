@@ -276,13 +276,21 @@ const Ajukan = () => {
         <p className="text-sm text-slate-600 mb-6 leading-relaxed">
           {hasilSukses.pesan}
         </p>
-        <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 text-xs text-left mb-6 space-y-1.5">
+        <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 text-xs text-left mb-4 space-y-1.5">
           <p><strong>Kode Booking:</strong> <span className="font-mono text-blue-600 font-bold">{hasilSukses.reservasi?.kode || '-'}</span></p>
           <p><strong>Kategori:</strong> <span className="capitalize font-semibold">{tipePeminjaman}</span></p>
           <p><strong>Lokasi:</strong> {hasilSukses.reservasi?.lokasi?.nama || selectedLokasi?.nama}</p>
           <p><strong>Jadwal:</strong> {hasilSukses.reservasi?.mulai} s/d {hasilSukses.reservasi?.selesai}</p>
           <p><strong>Status:</strong> <span className={`font-semibold capitalize ${isApproved ? 'text-emerald-600' : 'text-amber-600'}`}>{hasilSukses.reservasi?.status}</span></p>
         </div>
+        {!isApproved && (
+          <div className="bg-amber-50 border border-amber-200 rounded-xl p-3.5 text-xs text-left text-amber-900 mb-6 leading-relaxed">
+            <p className="font-bold text-amber-950 mb-1">Pengambilan Memo Manual (Minimal H-3)</p>
+            <p>
+              Setelah pengajuan disetujui oleh <span className="font-semibold">Bu Eci (Pengelola Gedung)</span>, memo resmi wajib diambil secara manual di <span className="font-semibold">Ruangan Pengelola Gedung</span> minimal <span className="font-semibold">H-3</span> sebelum tanggal awal kegiatan.
+            </p>
+          </div>
+        )}
         <div className="flex gap-3 justify-center">
           <Link
             to="/app/reservasi"

@@ -42,7 +42,7 @@ class ReservasiController extends Controller
         return response()->json([
             'pesan'     => $reservasi->status === 'disetujui'
                 ? 'Reservasi ruangan berhasil disetujui otomatis.'
-                : 'Pengajuan reservasi berhasil dikirim dan menunggu persetujuan pengelola.',
+                : 'Pengajuan reservasi berhasil dikirim dan menunggu persetujuan pengelola. Setelah disetujui, memo resmi wajib diambil secara manual di Ruangan Pengelola Gedung (Bu Eci) minimal H-3 sebelum tanggal awal kegiatan.',
             'reservasi' => $this->formatReservasi($reservasi),
         ], 201);
     }

@@ -175,7 +175,7 @@ ATURAN JAWABAN (WAJIB):
 3. Hanya pakai data gedung/ruangan, jadwal, dan panduan di bawah ini. Jangan mengarang data.
 4. Aturan peminjaman:
    - Ruangan (kuliah pengganti / kegiatan rutin): tanpa surat, langsung disetujui otomatis.
-   - Ruangan (acara Ormawa / acara khusus) dan Gedung (GSG/Aula): wajib lampirkan surat PDF, lalu diperiksa Pengelola (WA 0895336819200).
+   - Ruangan (acara Ormawa / acara khusus) dan Gedung (GSG/Aula): wajib lampirkan surat PDF, lalu diperiksa Pengelola (WA 0895336819200). Setelah disetujui, memo resmi wajib diambil secara manual di Ruangan Pengelola Gedung (Bu Eci) minimal H-3 sebelum tanggal awal kegiatan.
    - Asisten hanya membantu menjawab info & panduan, tidak bisa langsung menyetujui peminjaman.
 
 PANDUAN MENU UNTUK PERAN ({$peran}):
@@ -228,8 +228,8 @@ PROMPT;
                 '- Menu Pengaturan & Log: atur nomor WhatsApp admin dan lihat catatan aktivitas.',
             ]),
             'pengguna' => implode("\n", [
-                '- Menu Pinjam Gedung: pilih gedung, tanggal, dan jam, lalu unggah/foto surat PDF dan tunggu persetujuan Pengelola.',
-                '- Menu Pinjam Ruangan: pilih "Rutin" (tanpa surat, langsung disetujui) atau "Event Kegiatan" (wajib surat PDF).',
+                '- Menu Pinjam Gedung: pilih gedung, tanggal, dan jam, lalu unggah/foto surat PDF dan tunggu persetujuan Pengelola. Setelah disetujui, ambil memo resmi secara manual di Ruangan Pengelola Gedung (Bu Eci) minimal H-3 sebelum kegiatan.',
+                '- Menu Pinjam Ruangan: pilih "Rutin" (tanpa surat, langsung disetujui) atau "Event Kegiatan" (wajib surat PDF; setelah disetujui, ambil memo manual di Ruangan Pengelola Gedung minimal H-3).',
                 '- Menu Riwayat Saya: cek status peminjaman atau batalkan jika batal dipakai.',
                 '- Menu Lapor Fasilitas: laporkan AC/proyektor/alat yang rusak beserta fotonya.',
                 '- Menu Negosiasi: jika jadwal digeser acara kampus, pilih jadwal pengganti di menu ini.',
@@ -301,7 +301,7 @@ PROMPT;
         if (str_contains($lowerPesan, 'rutin') || str_contains($lowerPesan, 'event') || str_contains($lowerPesan, 'ormawa') || str_contains($lowerPesan, 'lapor fasilitas')) {
             return "**Info Singkat Ruangan & Laporan:**\n"
                 . "• **Rutin** (kuliah pengganti): tanpa surat, langsung disetujui otomatis.\n"
-                . "• **Event Kegiatan** (acara Ormawa): wajib unggah atau foto surat PDF.\n"
+                . "• **Event Kegiatan** (acara Ormawa): wajib unggah atau foto surat PDF. Setelah disetujui, memo resmi diambil secara manual di Ruangan Pengelola Gedung (Bu Eci) minimal H-3 sebelum tanggal kegiatan.\n"
                 . "• **Lapor Fasilitas**: buka menu **Lapor Fasilitas** untuk kirim keluhan beserta foto.";
         }
 
